@@ -1,0 +1,119 @@
+const { DateTime, IANAZone } = require('luxon');
+const Availability = require('../models/Availability');
+const Session = require('../models/Session');
+const Therapist = require('../models/Therapist');
+const { getOpenSlots } = require('../services/slotService');
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const validWindow = (w) => HHMM.test(w.start) && HHMM.test(w.end) && w.start < w.end;
+
+// ---------- therapist (logged in) ----------
+exports.getMyAvailability = async (req, res, next) => {
+  try {
+    const avail = await Availability.findOne({ therapist: req.therapistId });
+    res.json(
+      avail || { timezone: 'Asia/Kolkata', sessionDuration: 60, bufferMinutes: 10, weekly: [], overrides: [] }
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updateMyAvailability = async (req, res, next) => {
+  try {
+    const { timezone, sessionDuration, bufferMinutes, weekly = [], overrides = [] } = req.body;
+
+    if (!IANAZone.isValidZone(timezone)) return res.status(400).json({ message: 'Invalid timezone' });
+    if (![30, 45, 60, 90].includes(sessionDuration))
+      return res.status(400).json({ message: 'Session length must be 30, 45, 60 or 90 minutes' });
+    if (!(bufferMinutes >= 0 && bufferMinutes <= 60))
+      return res.status(400).json({ message: 'Buffer must be between 0 and 60 minutes' });
+    if (!weekly.every((w) => w.dayOfWeek >= 1 && w.dayOfWeek <= 7 && validWindow(w)))
+      return res.status(400).json({ message: 'Each weekly window needs a valid start before end' });
+    if (
+      !overrides.every(
+        (o) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(o.date) &&
+          (o.type === 'blocked' ? !o.start || validWindow(o) : validWindow(o))
+      )
+    )
+      return res.status(400).json({ message: 'Invalid date override' });
+
+    const avail = await Availability.findOneAndUpdate(
+      { therapist: req.therapistId },
+      { timezone, sessionDuration, bufferMinutes, weekly, overrides },
+      { new: true, upsert: true, runValidators: true }
+    );
+    res.json(avail);
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getMySessions = async (req, res, next) => {
+  try {
+    const sessions = await Session.find({
+      therapist: req.therapistId,
+      status: 'confirmed',
+      startTime: { $gte: new Date() },
+    })
+      .sort({ startTime: 1 })
+      .limit(50);
+    res.json(sessions);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ---------- public (clients) ----------
+exports.getSlots = async (req, res, next) => {
+  try {
+    const therapist = await Therapist.findOne({ slug: req.params.slug }).select('_id');
+    if (!therapist) return res.status(404).json({ message: 'Profile not found' });
+
+    const days = Math.min(parseInt(req.query.days) || 14, 30);
+    res.json({ slots: await getOpenSlots(therapist._id, days) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.bookSlot = async (req, res, next) => {
+  try {
+    const { start, clientName, clientEmail, clientPhone, clientTimezone } = req.body;
+
+    if (!clientName?.trim() || !/^\S+@\S+\.\S+$/.test(clientEmail || ''))
+      return res.status(400).json({ message: 'Name and a valid email are required' });
+
+    const startUtc = DateTime.fromISO(start || '', { zone: 'utc' });
+    if (!startUtc.isValid) return res.status(400).json({ message: 'Invalid start time' });
+
+    const therapist = await Therapist.findOne({ slug: req.params.slug }).select('_id');
+    if (!therapist) return res.status(404).json({ message: 'Profile not found' });
+
+    // Only accept times the server itself considers open right now
+    const slots = await getOpenSlots(therapist._id, 30);
+    const slot = slots.find((s) => s.start === startUtc.toUTC().toISO());
+    if (!slot) return res.status(409).json({ message: 'That slot is no longer available' });
+
+    try {
+      const session = await Session.create({
+        therapist: therapist._id,
+        clientName,
+        clientEmail,
+        clientPhone,
+        clientTimezone,
+        startTime: new Date(slot.start),
+        endTime: new Date(slot.end),
+        durationMin: slot.durationMin,
+      });
+      res.status(201).json({ id: session._id, start: slot.start, end: slot.end });
+    } catch (err) {
+      if (err.code === 11000)
+        return res.status(409).json({ message: 'That slot was just booked by someone else' });
+      throw err;
+    }
+  } catch (err) {
+    next(err);
+  }
+};

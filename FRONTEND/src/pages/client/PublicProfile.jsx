@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { apiGet } from '../../api/api';
 
 function setMeta(property, content) {
@@ -36,6 +36,9 @@ export default function PublicProfile() {
       <section className="hero">
         <h1>{profile.name}</h1>
         <p>{profile.languages.join(' • ')}</p>
+        <Link to={`/${profile.slug}/book`} style={{ color: 'white', fontWeight: 'bold' }}>
+          Book a session →
+        </Link>
       </section>
 
       <section>

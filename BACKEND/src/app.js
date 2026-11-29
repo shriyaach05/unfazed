@@ -17,6 +17,9 @@ app.use('/api/auth', authRoutes);
 const therapistRoutes = require('./routes/therapistRoutes');
 app.use('/api/therapists', therapistRoutes);
 
+const schedulingRoutes = require('./routes/schedulingRoutes');
+app.use('/api/scheduling', schedulingRoutes);
+
 app.use(errorHandler);
 
 module.exports = app;

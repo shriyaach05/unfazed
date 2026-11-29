@@ -53,6 +53,9 @@ export default function Dashboard() {
         <p>
           Your public link: <Link to={`/${therapist.slug}`}>/{therapist.slug}</Link>
         </p>
+        <p>
+          <Link to="/schedule">Manage availability</Link>
+        </p>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <textarea name="bio" placeholder="About you" rows="4" value={form.bio} onChange={handleChange} />
         <input name="specializations" placeholder="Specializations (comma separated)" value={form.specializations} onChange={handleChange} />

@@ -4,6 +4,9 @@ const bcrypt = require('bcryptjs');
 const Therapist = require('./src/models/Therapist');
 const generateUniqueSlug = require('./src/utils/generateSlug');
 
+const Availability = require('./src/models/Availability');
+const Session = require('./src/models/Session');
+
 const sampleTherapists = [
   {
     name: 'Dr. Anita Sharma',
@@ -31,6 +34,11 @@ const sampleTherapists = [
 async function seed() {
   await mongoose.connect(process.env.MONGO_URI);
 
+  const old = await Therapist.find({ email: /@seed\.test$/ }).select('_id');
+  const oldIds = old.map((t) => t._id);
+  await Availability.deleteMany({ therapist: { $in: oldIds } });
+  await Session.deleteMany({ therapist: { $in: oldIds } });
+
   // Only remove OLD seed data, never real accounts
   await Therapist.deleteMany({ email: /@seed\.test$/ });
 
@@ -38,7 +46,12 @@ async function seed() {
 
   for (const t of sampleTherapists) {
     const slug = await generateUniqueSlug(t.name);
-    await Therapist.create({ ...t, password_hash, slug });
+    const created = await Therapist.create({ ...t, password_hash, slug });
+
+    await Availability.create({
+      therapist: created._id,
+      weekly: [1, 2, 3, 4, 5].map((d) => ({ dayOfWeek: d, start: '10:00', end: '18:00' })),
+    });
   }
 
   console.log(`Seeded ${sampleTherapists.length} therapists (password: password123)`);
