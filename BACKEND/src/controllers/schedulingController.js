@@ -4,6 +4,9 @@ const Session = require('../models/Session');
 const Therapist = require('../models/Therapist');
 const { getOpenSlots } = require('../services/slotService');
 
+const crypto = require('crypto');
+const Client = require('../models/Client');
+
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validWindow = (w) => HHMM.test(w.start) && HHMM.test(w.end) && w.start < w.end;
 
@@ -58,7 +61,8 @@ exports.getMySessions = async (req, res, next) => {
       startTime: { $gte: new Date() },
     })
       .sort({ startTime: 1 })
-      .limit(50);
+      .limit(50)
+      .populate('client', 'name email');
     res.json(sessions);
   } catch (err) {
     next(err);
@@ -96,18 +100,38 @@ exports.bookSlot = async (req, res, next) => {
     const slot = slots.find((s) => s.start === startUtc.toUTC().toISO());
     if (!slot) return res.status(409).json({ message: 'That slot is no longer available' });
 
+
+    // find or create this therapist's client record
+    const email = clientEmail.toLowerCase().trim();
+    let client = await Client.findOne({ therapist: therapist._id, email });
+    if (!client) {
+      client = new Client({
+        therapist: therapist._id,
+        name: clientName.trim(),
+        email,
+        phone: clientPhone,
+        timezone: clientTimezone,
+      });
+    }
+    if (!client.intake?.completedAt) {
+      client.intakeToken = crypto.randomBytes(24).toString('hex'); // one-time intake link
+    }
+    await client.save();
+
     try {
       const session = await Session.create({
         therapist: therapist._id,
-        clientName,
-        clientEmail,
-        clientPhone,
-        clientTimezone,
+        client: client._id,
         startTime: new Date(slot.start),
         endTime: new Date(slot.end),
         durationMin: slot.durationMin,
       });
-      res.status(201).json({ id: session._id, start: slot.start, end: slot.end });
+      res.status(201).json({
+        id: session._id,
+        start: slot.start,
+        end: slot.end,
+        intakeToken: client.intakeToken || null,
+      });
     } catch (err) {
       if (err.code === 11000)
         return res.status(409).json({ message: 'That slot was just booked by someone else' });

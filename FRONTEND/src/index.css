@@ -103,3 +103,26 @@ button {
     align-items: center; 
     margin-bottom: 6px; 
 }
+
+.table {
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-top: 12px; 
+    background: white; 
+    color: #222;
+}
+.table th, .table td {
+    text-align: left; 
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+.table th {
+    cursor: pointer; 
+    user-select: none;
+}
+.table tbody tr {
+    cursor: pointer;
+}
+.table tbody tr:hover {
+    background: #f0f0ff;
+}

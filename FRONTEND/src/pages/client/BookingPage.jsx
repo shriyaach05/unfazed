@@ -59,6 +59,15 @@ export default function BookingPage() {
             <br />
             <small>Shown in your timezone: {clientTimezone}</small>
           </p>
+
+          {booked.intakeToken && (
+            <p>
+              <Link to={`/${slug}/intake/${booked.intakeToken}`}>
+                <strong>Complete your intake form →</strong>
+              </Link>
+            </p>
+          )}
+          
           <Link to={`/${slug}`}>Back to profile</Link>
         </div>
       </div>

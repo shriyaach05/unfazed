@@ -7,6 +7,10 @@ import PublicProfile from './pages/client/PublicProfile';
 import Schedule from './pages/therapist/Schedule';
 import BookingPage from './pages/client/BookingPage';
 
+import Clients from './pages/therapist/Clients';
+import ClientProfile from './pages/therapist/ClientProfile';
+import IntakeForm from './pages/client/IntakeForm';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -19,6 +23,10 @@ export default function App() {
 
         <Route path="/schedule" element={<Schedule />} />
         <Route path="/:slug/book" element={<BookingPage />} />
+
+        <Route path="/clients" element={<Clients />} />
+        <Route path="/clients/:id" element={<ClientProfile />} />
+        <Route path="/:slug/intake/:token" element={<IntakeForm />} />
       </Routes>
     </BrowserRouter>
   );

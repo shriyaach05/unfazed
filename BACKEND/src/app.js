@@ -20,6 +20,11 @@ app.use('/api/therapists', therapistRoutes);
 const schedulingRoutes = require('./routes/schedulingRoutes');
 app.use('/api/scheduling', schedulingRoutes);
 
+app.set('trust proxy', 1); // so req.ip is the real client IP behind Render (put this near the top, after `const app = express();`)
+const clientRoutes = require('./routes/clientRoutes');
+app.use('/api/clients', clientRoutes);
+
+
 app.use(errorHandler);
 
 module.exports = app;

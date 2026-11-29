@@ -109,7 +109,7 @@ export default function Schedule() {
       {sessions.length === 0 && <p>No bookings yet.</p>}
       {sessions.map((s) => (
         <div key={s._id} className="service-card" style={{ marginBottom: 8 }}>
-          <strong>{new Date(s.startTime).toLocaleString()}</strong> — {s.clientName} ({s.clientEmail})
+          <strong>{new Date(s.startTime).toLocaleString()}</strong> — {s.client?.name} ({s.client?.email})
         </div>
       ))}
     </div>

@@ -56,6 +56,9 @@ export default function Dashboard() {
         <p>
           <Link to="/schedule">Manage availability</Link>
         </p>
+        <p>
+          <Link to="/clients">Clients</Link>
+        </p>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <textarea name="bio" placeholder="About you" rows="4" value={form.bio} onChange={handleChange} />
         <input name="specializations" placeholder="Specializations (comma separated)" value={form.specializations} onChange={handleChange} />
