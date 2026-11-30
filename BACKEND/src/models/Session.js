@@ -7,7 +7,13 @@ const sessionSchema = new mongoose.Schema(
     startTime: { type: Date, required: true }, // UTC
     endTime: { type: Date, required: true },
     durationMin: { type: Number, required: true },
-    status: { type: String, enum: ['confirmed', 'cancelled', 'completed', 'no_show'], default: 'confirmed' },
+    status: {
+      type: String,
+      enum: ['pending_payment', 'confirmed', 'cancelled', 'expired', 'completed', 'no_show'],
+      default: 'confirmed',
+    },
+    holdExpiresAt: Date,
+    usedPackage: { type: mongoose.Schema.Types.ObjectId, ref: 'ClientPackage' },
   },
   { timestamps: true }
 );
@@ -15,7 +21,7 @@ const sessionSchema = new mongoose.Schema(
 // Database-level double-booking guard: two CONFIRMED sessions can't share a start time
 sessionSchema.index(
   { therapist: 1, startTime: 1 },
-  { unique: true, partialFilterExpression: { status: 'confirmed' } }
+  { unique: true, partialFilterExpression: { status: { $in: ['pending_payment', 'confirmed'] } } }
 );
 
 module.exports = mongoose.model('Session', sessionSchema);

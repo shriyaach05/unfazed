@@ -23,6 +23,10 @@ const therapistSchema = new mongoose.Schema(
     languages: { 
         type: [String], default: [] 
     },
+    
+    sessionRatePaise: {
+        type: Number, default: 0, min: 0 
+    },
   },
   
   { timestamps: true }
