@@ -87,8 +87,22 @@ export default function ClientProfile() {
         </div>
       ))}
 
+      <h2>Packages</h2>
+      {(data.packages || []).length === 0 && <p>No active package.</p>}
+      {(data.packages || []).map((p) => (
+        <div key={p._id} className="service-card" style={{ marginBottom: 8 }}>
+          {p.name}: {p.sessionsUsed}/{p.sessionsTotal} used, expires {new Date(p.expiresAt).toLocaleDateString()}
+        </div>
+      ))}
+      
       <h2>Payments</h2>
-      <p>Coming in Module 4.</p>
+      {(data.payments || []).length === 0 && <p>No payments yet.</p>}
+      {(data.payments || []).map((p) => (
+        <div key={p._id} className="service-card" style={{ marginBottom: 8 }}>
+          {new Date(p.createdAt).toLocaleDateString()}: {p.description}, ₹{(p.amount / 100).toFixed(2)} ({p.status})
+        </div>
+      ))}
+
       <h2>Notes</h2>
       <p>Coming in Module 5.</p>
     </div>

@@ -16,6 +16,7 @@ export default function Dashboard() {
         bio: data.bio,
         specializations: data.specializations.join(', '),
         languages: data.languages.join(', '),
+        sessionRate: data.sessionRatePaise ? data.sessionRatePaise / 100 : '',
       })
     );
   }, [therapist]);
@@ -39,6 +40,7 @@ export default function Dashboard() {
         bio: form.bio,
         specializations: toList(form.specializations),
         languages: toList(form.languages),
+        sessionRate: form.sessionRate === '' ? 0 : form.sessionRate,
       });
       setMessage('Saved!');
     } catch (err) {
@@ -59,10 +61,12 @@ export default function Dashboard() {
         <p>
           <Link to="/clients">Clients</Link>
         </p>
+        <Link to="/payments">Payments & packages</Link>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <textarea name="bio" placeholder="About you" rows="4" value={form.bio} onChange={handleChange} />
         <input name="specializations" placeholder="Specializations (comma separated)" value={form.specializations} onChange={handleChange} />
         <input name="languages" placeholder="Languages (comma separated)" value={form.languages} onChange={handleChange} />
+        <input name="sessionRate" type="number" min="0" placeholder="Session fee in ₹ (0 = free)" value={form.sessionRate} onChange={handleChange} />
         <button type="submit">Save</button>
         {message && <p>{message}</p>}
         <button type="button" onClick={logout}>Log out</button>

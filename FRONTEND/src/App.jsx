@@ -10,6 +10,7 @@ import BookingPage from './pages/client/BookingPage';
 import Clients from './pages/therapist/Clients';
 import ClientProfile from './pages/therapist/ClientProfile';
 import IntakeForm from './pages/client/IntakeForm';
+import Payments from './pages/therapist/Payments';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/clients" element={<Clients />} />
         <Route path="/clients/:id" element={<ClientProfile />} />
         <Route path="/:slug/intake/:token" element={<IntakeForm />} />
+        <Route path="/payments" element={<Payments />} />
       </Routes>
     </BrowserRouter>
   );
