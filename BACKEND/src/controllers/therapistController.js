@@ -14,11 +14,15 @@ exports.getMyProfile = async (req, res, next) => {
 // Logged-in therapist edits their profile
 exports.updateMyProfile = async (req, res, next) => {
   try {
-    const { name, bio, specializations, languages } = req.body;
-
+    const { name, bio, specializations, languages, sessionRate } = req.body;
+    const update = { name, bio, specializations, languages };
+    if (sessionRate !== undefined) {
+      const paise = Math.round(Number(sessionRate) * 100);
+      if (!(paise >= 0 && paise <= 10000000)) return res.status(400).json({ message: 'Invalid session fee' });
+      update.sessionRatePaise = paise;
+    }
     const therapist = await Therapist.findByIdAndUpdate(
-      req.therapistId,
-      { name, bio, specializations, languages },
+      req.therapistId, update, 
       { new: true, runValidators: true }
     ).select('-password_hash');
 

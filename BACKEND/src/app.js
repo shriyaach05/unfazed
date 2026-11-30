@@ -4,7 +4,12 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+const paymentRoutes = require('./routes/paymentRoutes');
+const { webhook } = require('./controllers/paymentController');
+
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), webhook);
+
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -13,7 +18,6 @@ app.get('/api/health', (req, res) => {
 
 const authRoutes = require('./routes/authRoutes');
 app.use('/api/auth', authRoutes);
-
 const therapistRoutes = require('./routes/therapistRoutes');
 app.use('/api/therapists', therapistRoutes);
 
@@ -24,6 +28,7 @@ app.set('trust proxy', 1); // so req.ip is the real client IP behind Render (put
 const clientRoutes = require('./routes/clientRoutes');
 app.use('/api/clients', clientRoutes);
 
+app.use('/api/payments', paymentRoutes);
 
 app.use(errorHandler);
 

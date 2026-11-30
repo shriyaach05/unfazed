@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Client = require('../models/Client');
 const Session = require('../models/Session');
+const Payment = require('../models/Payment');
+const ClientPackage = require('../models/ClientPackage');
 const consent = require('../config/consent');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -32,17 +34,24 @@ exports.listClients = async (req, res, next) => {
     const clients = await Client.aggregate([
       { $match: match },
       { $lookup: { from: 'sessions', localField: '_id', foreignField: 'client', as: 'sessions' } },
+
       {
         $addFields: {
           pastSessions: {
             $filter: {
               input: '$sessions',
               as: 's',
-              cond: { $and: [{ $ne: ['$$s.status', 'cancelled'] }, { $lt: ['$$s.startTime', now] }] },
+              cond: {
+                $and: [
+                  { $in: ['$$s.status', ['confirmed', 'completed', 'no_show']] },
+                  { $lt: ['$$s.startTime', now] },
+                ],
+              },
             },
           },
         },
       },
+
       {
         $addFields: {
           sessionCount: { $size: '$pastSessions' },
@@ -89,12 +98,18 @@ exports.getClient = async (req, res, next) => {
     const client = await Client.findOne({ _id: req.params.id, therapist: req.therapistId });
     if (!client) return res.status(404).json({ message: 'Client not found' });
 
-    const sessions = await Session.find({ client: client._id }).sort({ startTime: -1 });
-    res.json({ client, sessions, payments: [], notes: [] });
+    const [sessions, payments, packages] = await Promise.all([
+      Session.find({ client: client._id }).sort({ startTime: -1 }),
+      Payment.find({ client: client._id }).sort({ createdAt: -1 }).select('-invoiceToken'),
+      ClientPackage.find({ client: client._id, status: 'active' }),
+    ]);
+
+    res.json({ client, sessions, payments, packages, notes: [] });
   } catch (err) {
     next(err);
   }
 };
+
 
 exports.updateClient = async (req, res, next) => {
   try {

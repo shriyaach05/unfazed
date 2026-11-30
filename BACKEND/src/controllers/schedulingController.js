@@ -2,10 +2,17 @@ const { DateTime, IANAZone } = require('luxon');
 const Availability = require('../models/Availability');
 const Session = require('../models/Session');
 const Therapist = require('../models/Therapist');
-const { getOpenSlots } = require('../services/slotService');
 
 const crypto = require('crypto');
 const Client = require('../models/Client');
+
+const Package = require('../models/Package');
+const ClientPackage = require('../models/ClientPackage');
+const Payment = require('../models/Payment');
+const paymentGateway = require('../services/paymentGateway');
+const { priceBreakdown } = require('../services/pricing');
+const { currency, holdMinutes } = require('../config/payments');
+const { getOpenSlots, releaseExpiredHolds } = require('../services/slotService');
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validWindow = (w) => HHMM.test(w.start) && HHMM.test(w.end) && w.start < w.end;
@@ -84,7 +91,7 @@ exports.getSlots = async (req, res, next) => {
 
 exports.bookSlot = async (req, res, next) => {
   try {
-    const { start, clientName, clientEmail, clientPhone, clientTimezone } = req.body;
+    const { start, clientName, clientEmail, clientPhone, clientTimezone, packageId } = req.body;
 
     if (!clientName?.trim() || !/^\S+@\S+\.\S+$/.test(clientEmail || ''))
       return res.status(400).json({ message: 'Name and a valid email are required' });
@@ -92,51 +99,110 @@ exports.bookSlot = async (req, res, next) => {
     const startUtc = DateTime.fromISO(start || '', { zone: 'utc' });
     if (!startUtc.isValid) return res.status(400).json({ message: 'Invalid start time' });
 
-    const therapist = await Therapist.findOne({ slug: req.params.slug }).select('_id');
+    const therapist = await Therapist.findOne({ slug: req.params.slug }).select('_id sessionRatePaise');
     if (!therapist) return res.status(404).json({ message: 'Profile not found' });
 
-    // Only accept times the server itself considers open right now
+    await releaseExpiredHolds(therapist._id);
     const slots = await getOpenSlots(therapist._id, 30);
     const slot = slots.find((s) => s.start === startUtc.toUTC().toISO());
     if (!slot) return res.status(409).json({ message: 'That slot is no longer available' });
-
 
     // find or create this therapist's client record
     const email = clientEmail.toLowerCase().trim();
     let client = await Client.findOne({ therapist: therapist._id, email });
     if (!client) {
-      client = new Client({
-        therapist: therapist._id,
-        name: clientName.trim(),
-        email,
-        phone: clientPhone,
-        timezone: clientTimezone,
-      });
+      client = new Client({ therapist: therapist._id, name: clientName.trim(), email, phone: clientPhone, timezone: clientTimezone });
     }
-    if (!client.intake?.completedAt) {
-      client.intakeToken = crypto.randomBytes(24).toString('hex'); // one-time intake link
-    }
+    if (!client.intake?.completedAt) client.intakeToken = crypto.randomBytes(24).toString('hex');
     await client.save();
 
+    // How is this session paid for?
+    let pkg = null;
+    let creditPackage = null;
+    if (packageId) {
+      pkg = await Package.findOne({ _id: packageId, therapist: therapist._id, active: true });
+      if (!pkg) return res.status(400).json({ message: 'That package is not available' });
+    } else {
+      // existing package with credits left? use one (atomic, so two bookings can't spend the same credit)
+      creditPackage = await ClientPackage.findOneAndUpdate(
+        { client: client._id, status: 'active', expiresAt: { $gt: new Date() }, $expr: { $lt: ['$sessionsUsed', '$sessionsTotal'] } },
+        { $inc: { sessionsUsed: 1 } },
+        { new: true, sort: { expiresAt: 1 } }
+      );
+    }
+
+    const subtotal = pkg ? pkg.sessionCount * pkg.perSessionRate : therapist.sessionRatePaise;
+    const needsPayment = !creditPackage && subtotal > 0;
+
+    let session;
     try {
-      const session = await Session.create({
+      session = await Session.create({
         therapist: therapist._id,
         client: client._id,
         startTime: new Date(slot.start),
         endTime: new Date(slot.end),
         durationMin: slot.durationMin,
-      });
-      res.status(201).json({
-        id: session._id,
-        start: slot.start,
-        end: slot.end,
-        intakeToken: client.intakeToken || null,
+        status: needsPayment ? 'pending_payment' : 'confirmed',
+        holdExpiresAt: needsPayment ? new Date(Date.now() + holdMinutes * 60000) : undefined,
+        usedPackage: creditPackage?._id,
       });
     } catch (err) {
-      if (err.code === 11000)
-        return res.status(409).json({ message: 'That slot was just booked by someone else' });
+      if (creditPackage) await ClientPackage.updateOne({ _id: creditPackage._id }, { $inc: { sessionsUsed: -1 } });
+      if (err.code === 11000) return res.status(409).json({ message: 'That slot was just booked by someone else' });
       throw err;
     }
+
+    const base = { id: session._id, start: slot.start, end: slot.end, intakeToken: client.intakeToken || null };
+    if (!needsPayment) return res.status(201).json({ ...base, needsPayment: false });
+
+    const pricing = priceBreakdown(subtotal);
+    const payment = await Payment.create({
+      therapist: therapist._id,
+      client: client._id,
+      session: session._id,
+      kind: pkg ? 'package' : 'session',
+      description: pkg ? `${pkg.name} (${pkg.sessionCount} sessions)` : 'Therapy session',
+      currency,
+      ...pricing,
+    });
+
+    let order;
+    try {
+      order = await paymentGateway.createOrder({
+        amount: pricing.amount,
+        currency,
+        receipt: String(payment._id),
+        notes: { sessionId: String(session._id), kind: payment.kind },
+      });
+    } catch (err) {
+      // release the hold so the slot isn't stuck
+      await Session.updateOne({ _id: session._id }, { status: 'cancelled' });
+      await Payment.updateOne({ _id: payment._id }, { status: 'failed' });
+      throw err;
+    }
+
+    payment.gatewayOrderId = order.orderId;
+    if (pkg) {
+      const cp = await ClientPackage.create({
+        therapist: therapist._id,
+        client: client._id,
+        package: pkg._id,
+        name: pkg.name,
+        sessionsTotal: pkg.sessionCount,
+        sessionsUsed: 1, // this booking is the first use
+        perSessionRate: pkg.perSessionRate,
+        validityDays: pkg.validityDays,
+      });
+      payment.clientPackage = cp._id;
+    }
+    await payment.save();
+
+    res.status(201).json({
+      ...base,
+      needsPayment: true,
+      order,
+      holdExpiresAt: session.holdExpiresAt,
+    });
   } catch (err) {
     next(err);
   }

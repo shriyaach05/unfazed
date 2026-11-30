@@ -7,9 +7,18 @@ const toMinutes = (hhmm) => {
   return h * 60 + m;
 };
 
+async function releaseExpiredHolds(therapistId) {
+  await Session.updateMany(
+    { therapist: therapistId, status: 'pending_payment', holdExpiresAt: { $lt: new Date() } },
+    { $set: { status: 'expired' } }
+  );
+}
+
 async function getOpenSlots(therapistId, days = 14) {
   const avail = await Availability.findOne({ therapist: therapistId });
   if (!avail) return [];
+
+  await releaseExpiredHolds(therapistId);
 
   const { timezone, sessionDuration: dur, bufferMinutes: buf } = avail;
   const now = DateTime.now().setZone(timezone);
@@ -18,7 +27,7 @@ async function getOpenSlots(therapistId, days = 14) {
 
   const booked = await Session.find({
     therapist: therapistId,
-    status: 'confirmed',
+    status: { $in: ['confirmed', 'pending_payment'] },
     startTime: { $lt: lastDay.toJSDate() },
     endTime: { $gt: now.toJSDate() },
   });
@@ -74,4 +83,4 @@ async function getOpenSlots(therapistId, days = 14) {
   return slots.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-module.exports = { getOpenSlots };
+module.exports = { getOpenSlots, releaseExpiredHolds };
