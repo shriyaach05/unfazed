@@ -1,8 +1,7 @@
 const name = process.env.PAYMENT_PROVIDER;
 let provider;
 
-if (name === 'razorpay') provider = require('./razorpayService'); // 🔌 Groq writes this
-else if (name === 'stub') provider = require('./stubPaymentService'); // local testing only
+if (name === 'stub') provider = require('./stubPaymentService'); // local testing only
 else {
   // Not configured: paid bookings fail safely, free ones still work
   provider = {
