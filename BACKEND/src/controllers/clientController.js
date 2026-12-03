@@ -12,6 +12,8 @@ const cleanTags = (tags) =>
 const SORTABLE = ['name', 'status', 'lastSession', 'createdAt'];
 const STATUSES = ['active', 'inactive', 'archived'];
 
+const crypto = require('crypto');
+
 // ---------- therapist (logged in) ----------
 
 // Sortable, filterable client table
@@ -195,6 +197,30 @@ exports.submitIntake = async (req, res, next) => {
 
     if (!client) return res.status(404).json({ message: 'This intake link is invalid or already used' });
     res.json({ message: 'Thank you, your intake form and consent have been recorded.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Creating a new link invalidates the old one
+exports.createPortalLink = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Client not found' });
+    const token = crypto.randomBytes(24).toString('hex'); // 48 hex characters
+    const client = await Client.findOneAndUpdate({ _id: req.params.id, therapist: req.therapistId }, { portalToken: token });
+    if (!client) return res.status(404).json({ message: 'Client not found' });
+    res.json({ token });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.revokePortalLink = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Client not found' });
+    const client = await Client.findOneAndUpdate({ _id: req.params.id, therapist: req.therapistId }, { $unset: { portalToken: '' } });
+    if (!client) return res.status(404).json({ message: 'Client not found' });
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

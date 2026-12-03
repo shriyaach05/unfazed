@@ -30,6 +30,11 @@ app.use('/api/clients', clientRoutes);
 
 app.use('/api/payments', paymentRoutes);
 
+const noteRoutes = require('./routes/noteRoutes');
+const portalRoutes = require('./routes/portalRoutes');
+app.use('/api/notes', noteRoutes);
+app.use('/api/portal', portalRoutes);
+
 app.use(errorHandler);
 
 module.exports = app;

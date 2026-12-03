@@ -29,6 +29,7 @@ const clientSchema = new mongoose.Schema(
 
     consents: { type: [consentSchema], default: [] },
     intakeToken: { type: String, select: false }, // never returned by normal queries
+    portalToken: { type: String, select: false, unique: true, sparse: true },
   },
   { timestamps: true }
 );

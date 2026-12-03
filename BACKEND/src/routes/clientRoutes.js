@@ -13,5 +13,7 @@ router.get('/', auth, c.listClients);
 router.post('/', auth, c.createClient);
 router.get('/:id', auth, c.getClient);
 router.patch('/:id', auth, c.updateClient);
+router.post('/:id/portal-link', auth, c.createPortalLink);
+router.delete('/:id/portal-link', auth, c.revokePortalLink);
 
 module.exports = router;
