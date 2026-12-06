@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { apiGet, apiPatch } from '../../api/api';
+import { apiGet, apiPatch, apiPost, apiDelete } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 
 export default function ClientProfile() {
@@ -10,6 +10,7 @@ export default function ClientProfile() {
   const [tags, setTags] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [portalUrl, setPortalUrl] = useState('');
 
   useEffect(() => {
     if (!therapist) return;
@@ -36,6 +37,17 @@ export default function ClientProfile() {
     } catch (err) {
       setMessage(err.message);
     }
+  }
+
+  async function makePortalLink() {
+    const { token } = await apiPost(`/clients/${id}/portal-link`, {});
+    setPortalUrl(`${window.location.origin}/${therapist.slug}/portal/${token}`);
+  }
+
+  async function revokePortalLink() {
+    await apiDelete(`/clients/${id}/portal-link`);
+    setPortalUrl('');
+    setMessage('Portal link disabled');
   }
 
   return (
@@ -104,7 +116,15 @@ export default function ClientProfile() {
       ))}
 
       <h2>Notes</h2>
-      <p>Coming in Module 5.</p>
+      <p><Link to={`/clients/${id}/notes`}>Open session notes →</Link></p>
+          
+      <h2>Client portal link</h2>
+      <p><small>Creating a new link disables the old one. Share it only with this client.</small></p>
+      <div className="row">
+        <button onClick={makePortalLink}>Create / reset link</button>
+        <button onClick={revokePortalLink}>Disable link</button>
+      </div>
+      {portalUrl && <input readOnly value={portalUrl} onFocus={(e) => e.target.select()} />}
     </div>
   );
 }

@@ -8,4 +8,5 @@ const PORT = process.env.PORT || 5000; // Use the PORT from environment variable
 // Connect to MongoDB
 connectDB().then( () => {
     app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+    console.log('PAYMENT_PROVIDER =', process.env.PAYMENT_PROVIDER);
 });
