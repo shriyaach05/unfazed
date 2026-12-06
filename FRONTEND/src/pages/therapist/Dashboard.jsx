@@ -54,14 +54,13 @@ export default function Dashboard() {
         <h1>Your profile</h1>
         <p>
           Your public link: <Link to={`/${therapist.slug}`}>/{therapist.slug}</Link>
-        </p>
-        <p>
           <Link to="/schedule">Manage availability</Link>
         </p>
         <p>
           <Link to="/clients">Clients</Link>
         </p>
         <Link to="/payments">Payments & packages</Link>
+        <Link to="/notifications">Notification log</Link>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <textarea name="bio" placeholder="About you" rows="4" value={form.bio} onChange={handleChange} />
         <input name="specializations" placeholder="Specializations (comma separated)" value={form.specializations} onChange={handleChange} />

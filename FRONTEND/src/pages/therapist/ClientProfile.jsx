@@ -117,7 +117,8 @@ export default function ClientProfile() {
 
       <h2>Notes</h2>
       <p><Link to={`/clients/${id}/notes`}>Open session notes →</Link></p>
-          
+      <p><Link to={`/clients/${id}/chat`}>Open chat →</Link></p>
+
       <h2>Client portal link</h2>
       <p><small>Creating a new link disables the old one. Share it only with this client.</small></p>
       <div className="row">

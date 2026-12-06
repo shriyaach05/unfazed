@@ -14,6 +14,8 @@ const sessionSchema = new mongoose.Schema(
     },
     holdExpiresAt: Date,
     usedPackage: { type: mongoose.Schema.Types.ObjectId, ref: 'ClientPackage' },
+    reminderSentAt: Date,
+    followupSentAt: Date,
   },
   { timestamps: true }
 );

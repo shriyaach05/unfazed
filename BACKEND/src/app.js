@@ -35,6 +35,11 @@ const portalRoutes = require('./routes/portalRoutes');
 app.use('/api/notes', noteRoutes);
 app.use('/api/portal', portalRoutes);
 
+const chatRoutes = require('./routes/chatRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+app.use('/api/chat', chatRoutes);
+app.use('/api/notifications', notificationRoutes);
+
 app.use(errorHandler);
 
 module.exports = app;

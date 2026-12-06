@@ -1,0 +1,1 @@
+module.exports = (m) => ({ id: m._id, sender: m.sender, body: m.body, readAt: m.readAt, createdAt: m.createdAt });

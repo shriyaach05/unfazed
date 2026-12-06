@@ -1,5 +1,5 @@
 const express = require('express');
-const { getPortal } = require('../controllers/portalController');
+const { getPortal, getMessages } = require('../controllers/portalController');
 
 const router = express.Router();
 
@@ -8,5 +8,6 @@ router.use((req, res, next) => {
   next();
 });
 router.get('/:token', getPortal);
+router.get('/:token/messages', getMessages);
 
 module.exports = router;

@@ -17,6 +17,8 @@ const { getOpenSlots, releaseExpiredHolds } = require('../services/slotService')
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validWindow = (w) => HHMM.test(w.start) && HHMM.test(w.end) && w.start < w.end;
 
+const bus = require('../services/eventBus');
+
 // ---------- therapist (logged in) ----------
 exports.getMyAvailability = async (req, res, next) => {
   try {
@@ -153,7 +155,10 @@ exports.bookSlot = async (req, res, next) => {
     }
 
     const base = { id: session._id, start: slot.start, end: slot.end, intakeToken: client.intakeToken || null };
-    if (!needsPayment) return res.status(201).json({ ...base, needsPayment: false });
+    if (!needsPayment) {
+      bus.emit('booking.confirmed', { sessionId: session._id });
+      return res.status(201).json({ ...base, needsPayment: false });
+    }
 
     const pricing = priceBreakdown(subtotal);
     const payment = await Payment.create({

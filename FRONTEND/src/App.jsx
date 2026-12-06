@@ -15,6 +15,9 @@ import Payments from './pages/therapist/Payments';
 import Notes from './pages/therapist/Notes';
 import ClientPortal from './pages/client/ClientPortal';
 
+import Chat from './pages/therapist/Chat';
+import Notifications from './pages/therapist/Notifications';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -35,6 +38,8 @@ export default function App() {
 
         <Route path="/clients/:id/notes" element={<Notes />} />
         <Route path="/:slug/portal/:token" element={<ClientPortal />} />
+        <Route path="/clients/:id/chat" element={<Chat />} />
+        <Route path="/notifications" element={<Notifications />} />
       </Routes>
     </BrowserRouter>
   );

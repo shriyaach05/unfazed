@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const Payment = require('../models/Payment');
 const Session = require('../models/Session');
 const ClientPackage = require('../models/ClientPackage');
+const bus = require('./eventBus');
 
 async function finalizePayment(orderId, gatewayPaymentId) {
   const now = new Date();
@@ -57,7 +58,25 @@ async function finalizePayment(orderId, gatewayPaymentId) {
     }
   }
 
-  // Module 6: notificationService.send('payment.captured', ...) goes here
+  if (session && session.status === 'pending_payment') {
+    session.status = 'confirmed';
+    session.holdExpiresAt = undefined;
+    await session.save();
+    bus.emit('booking.confirmed', { sessionId: session._id });
+  } else if (session && session.status === 'expired') {
+    try {
+      session.status = 'confirmed';
+      session.holdExpiresAt = undefined;
+      await session.save();
+      bus.emit('booking.confirmed', { sessionId: session._id });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      payment.status = 'needs_refund';
+      await payment.save();
+    }
+  }
+  if (payment.status === 'captured') bus.emit('payment.captured', { paymentId: payment._id });
+
   return payment;
 }
 

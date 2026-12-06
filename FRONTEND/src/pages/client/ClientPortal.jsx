@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiGet } from '../../api/api';
+import ChatWindow from '../../components/chat/ChatWindow';
 
 export default function ClientPortal() {
   const { token } = useParams();
@@ -38,6 +39,9 @@ export default function ClientPortal() {
           <div className="note-content" dangerouslySetInnerHTML={{ __html: n.content }} />
         </div>
       ))}
+
+      <h2>Chat with {data.therapistName}</h2>
+      <ChatWindow role="client" token={token} loadHistory={() => apiGet(`/portal/${token}/messages`)} />
     </div>
   );
 }
