@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { apiGet, apiPost, apiPut, apiDelete } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import useEntitlement from '../../hooks/useEntitlement';
+import { useUpgrade } from '../../context/UpgradeContext';
 import NoteEditor from '../../components/notes/NoteEditor';
 import { TEMPLATES } from '../../components/notes/templates';
 
@@ -10,6 +12,8 @@ const blank = { id: null, title: '', type: 'private', format: 'freeform', sessio
 export default function Notes() {
   const { id } = useParams();
   const { therapist } = useAuth();
+  const { can, blocked } = useEntitlement();
+  const { showUpgrade } = useUpgrade();
   const [client, setClient] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [notes, setNotes] = useState([]);
@@ -36,6 +40,7 @@ export default function Notes() {
   if (!client) return <p style={{ padding: 32 }}>{message || 'Loading...'}</p>;
 
   function startNew(format = 'freeform') {
+    if (format !== 'freeform' && !can('noteTemplates')) return showUpgrade(blocked('noteTemplates'));
     setForm({ ...blank, format, content: TEMPLATES[format].html });
     setEditorKey((k) => k + 1);
     setMessage('');
@@ -66,7 +71,8 @@ export default function Notes() {
       setMessage('Saved');
       loadNotes();
     } catch (err) {
-      setMessage(err.message);
+      if (err.code === 'UPGRADE_REQUIRED') showUpgrade(err.data);
+      else setMessage(err.message);
     }
   }
 
@@ -88,8 +94,8 @@ export default function Notes() {
         <div>
           <div className="row">
             <button onClick={() => startNew()}>+ Freeform</button>
-            <button onClick={() => startNew('soap')}>+ SOAP</button>
-            <button onClick={() => startNew('dap')}>+ DAP</button>
+            <button onClick={() => startNew('soap')}>+ SOAP {!can('noteTemplates') && '🔒'}</button>
+            <button onClick={() => startNew('dap')}>+ DAP {!can('noteTemplates') && '🔒'}</button>
           </div>
           {notes.map((n) => (
             <div key={n.id} className="service-card note-item" onClick={() => openNote(n)}>

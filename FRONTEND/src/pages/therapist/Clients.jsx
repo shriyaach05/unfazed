@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { apiGet, apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import useEntitlement from '../../hooks/useEntitlement';
+import { useUpgrade } from '../../context/UpgradeContext';
 
 export default function Clients() {
   const { therapist } = useAuth();
@@ -13,6 +15,9 @@ export default function Clients() {
   const [order, setOrder] = useState('asc');
   const [newClient, setNewClient] = useState({ name: '', email: '' });
   const [error, setError] = useState('');
+  const { feature, refresh } = useEntitlement();
+  const { showUpgrade } = useUpgrade();
+  const cap = feature('activeClients');
 
   function load() {
     const params = new URLSearchParams({ sort, order });
@@ -43,8 +48,10 @@ export default function Clients() {
       await apiPost('/clients', newClient);
       setNewClient({ name: '', email: '' });
       load();
+      refresh();
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'UPGRADE_REQUIRED') showUpgrade(err.data);
+      else setError(err.message);
     }
   }
 
@@ -52,6 +59,7 @@ export default function Clients() {
     <div className="booking" style={{ maxWidth: 900 }}>
       <p><Link to="/dashboard">← Dashboard</Link></p>
       <h1>Clients</h1>
+      {cap && <p><small>Active clients: {cap.used}{cap.limit !== null && ` / ${cap.limit}`}</small></p>}
       {error && <p className="error">{error}</p>}
 
       <div className="row">

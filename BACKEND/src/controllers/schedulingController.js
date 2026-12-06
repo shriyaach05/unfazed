@@ -18,6 +18,8 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validWindow = (w) => HHMM.test(w.start) && HHMM.test(w.end) && w.start < w.end;
 
 const bus = require('../services/eventBus');
+const mongoose = require('mongoose');
+const { canAccess } = require('../services/entitlementService');
 
 // ---------- therapist (logged in) ----------
 exports.getMyAvailability = async (req, res, next) => {
@@ -113,6 +115,10 @@ exports.bookSlot = async (req, res, next) => {
     const email = clientEmail.toLowerCase().trim();
     let client = await Client.findOne({ therapist: therapist._id, email });
     if (!client) {
+      const gate = await canAccess(therapist._id, 'activeClients');
+      if (!gate.allowed)
+        // the public booker never sees plan details
+        return res.status(403).json({ message: 'This therapist is not accepting new clients right now' });
       client = new Client({ therapist: therapist._id, name: clientName.trim(), email, phone: clientPhone, timezone: clientTimezone });
     }
     if (!client.intake?.completedAt) client.intakeToken = crypto.randomBytes(24).toString('hex');
@@ -208,6 +214,41 @@ exports.bookSlot = async (req, res, next) => {
       order,
       holdExpiresAt: session.holdExpiresAt,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.pendingOutcome = async (req, res, next) => {
+  try {
+    const sessions = await Session.find({ therapist: req.therapistId, status: 'confirmed', endTime: { $lt: new Date() } })
+      .sort({ startTime: -1 })
+      .limit(50)
+      .populate('client', 'name');
+    res.json(sessions);
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.setOutcome = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Session not found' });
+    const { status } = req.body;
+    if (!['completed', 'no_show', 'cancelled'].includes(status)) return res.status(400).json({ message: 'Invalid status' });
+
+    const filter = { _id: req.params.id, therapist: req.therapistId, status: 'confirmed' };
+    if (status === 'cancelled') filter.startTime = { $gt: new Date() }; // cancel only before it starts
+    else filter.endTime = { $lte: new Date() }; // outcomes only after it ended
+
+    const session = await Session.findOneAndUpdate(filter, { status }, { new: true });
+    if (!session) return res.status(409).json({ message: 'That session cannot be changed to this status' });
+
+    // a cancelled session that used a package credit gives the credit back
+    if (status === 'cancelled' && session.usedPackage) {
+      await ClientPackage.updateOne({ _id: session.usedPackage }, { $inc: { sessionsUsed: -1 } });
+    }
+    res.json({ id: session._id, status: session.status });
   } catch (err) {
     next(err);
   }

@@ -27,6 +27,7 @@ const therapistSchema = new mongoose.Schema(
     sessionRatePaise: {
         type: Number, default: 0, min: 0 
     },
+    subscriptionTier: { type: String, default: null },
   },
   
   { timestamps: true }

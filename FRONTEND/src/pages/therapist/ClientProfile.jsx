@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { apiGet, apiPatch, apiPost, apiDelete } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import { useUpgrade } from '../../context/UpgradeContext';
 
 export default function ClientProfile() {
   const { id } = useParams();
   const { therapist } = useAuth();
+  const { showUpgrade } = useUpgrade();
   const [data, setData] = useState(null);
   const [tags, setTags] = useState('');
   const [message, setMessage] = useState('');
@@ -35,7 +37,8 @@ export default function ClientProfile() {
       setData({ ...data, client: { ...client, ...updated } });
       setMessage('Saved');
     } catch (err) {
-      setMessage(err.message);
+      if (err.code === 'UPGRADE_REQUIRED') showUpgrade(err.data);
+      else setMessage(err.message);
     }
   }
 
@@ -106,7 +109,7 @@ export default function ClientProfile() {
           {p.name}: {p.sessionsUsed}/{p.sessionsTotal} used, expires {new Date(p.expiresAt).toLocaleDateString()}
         </div>
       ))}
-      
+
       <h2>Payments</h2>
       {(data.payments || []).length === 0 && <p>No payments yet.</p>}
       {(data.payments || []).map((p) => (

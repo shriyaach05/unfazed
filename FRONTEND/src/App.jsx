@@ -18,6 +18,9 @@ import ClientPortal from './pages/client/ClientPortal';
 import Chat from './pages/therapist/Chat';
 import Notifications from './pages/therapist/Notifications';
 
+import { UpgradeProvider } from './context/UpgradeContext';
+import Analytics from './pages/therapist/Analytics';
+import Plans from './pages/therapist/Plans';
 export default function App() {
   return (
     <BrowserRouter>
@@ -40,6 +43,9 @@ export default function App() {
         <Route path="/:slug/portal/:token" element={<ClientPortal />} />
         <Route path="/clients/:id/chat" element={<Chat />} />
         <Route path="/notifications" element={<Notifications />} />
+
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/plans" element={<Plans />} />
       </Routes>
     </BrowserRouter>
   );

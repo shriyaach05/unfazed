@@ -13,7 +13,8 @@ const SORTABLE = ['name', 'status', 'lastSession', 'createdAt'];
 const STATUSES = ['active', 'inactive', 'archived'];
 
 const crypto = require('crypto');
-
+const { canAccess } = require('../services/entitlementService');
+const { sendUpgradeRequired } = require('../middleware/entitlementMiddleware');
 // ---------- therapist (logged in) ----------
 
 // Sortable, filterable client table
@@ -122,6 +123,15 @@ exports.updateClient = async (req, res, next) => {
     if (typeof req.body.phone === 'string') updates.phone = str(req.body.phone);
     if (STATUSES.includes(req.body.status)) updates.status = req.body.status;
     if (Array.isArray(req.body.tags)) updates.tags = cleanTags(req.body.tags);
+
+    if (updates.status === 'active') {
+      const existing = await Client.findOne({ _id: req.params.id, therapist: req.therapistId }).select('status');
+      if (!existing) return res.status(404).json({ message: 'Client not found' });
+      if (existing.status !== 'active') {
+        const gate = await canAccess(req.therapistId, 'activeClients');
+        if (!gate.allowed) return sendUpgradeRequired(res, gate);
+      }
+    }
 
     const client = await Client.findOneAndUpdate(
       { _id: req.params.id, therapist: req.therapistId },

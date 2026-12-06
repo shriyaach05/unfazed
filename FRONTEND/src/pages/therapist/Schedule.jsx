@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { apiGet, apiPut } from '../../api/api';
+import { apiGet, apiPut, apiPatch } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // index + 1 = dayOfWeek
@@ -15,7 +15,23 @@ export default function Schedule() {
   const [blockedDates, setBlockedDates] = useState([]);
   const [newDate, setNewDate] = useState('');
   const [sessions, setSessions] = useState([]);
+  const [pending, setPending] = useState([]);
   const [message, setMessage] = useState('');
+
+  function loadSessions() {
+    apiGet('/scheduling/sessions/me').then(setSessions);
+    apiGet('/scheduling/sessions/pending-outcome').then(setPending);
+  }
+
+  async function setOutcome(id, status) {
+    if (status === 'cancelled' && !window.confirm('Cancel this session? The slot becomes available again.')) return;
+    try {
+      await apiPatch(`/scheduling/sessions/${id}/outcome`, { status });
+      loadSessions();
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }
 
   useEffect(() => {
     if (!therapist) return;
@@ -31,7 +47,7 @@ export default function Schedule() {
       }
       setBlockedDates(a.overrides.filter((o) => o.type === 'blocked' && !o.start).map((o) => o.date));
     });
-    apiGet('/scheduling/sessions/me').then(setSessions);
+    loadSessions();
   }, [therapist]);
 
   if (!therapist) return <Navigate to="/login" />;
@@ -105,13 +121,25 @@ export default function Schedule() {
         {message && <p>{message}</p>}
       </form>
 
+      <h2>Needs an outcome</h2>
+      {pending.length === 0 && <p>All caught up.</p>}
+      {pending.map((s) => (
+        <div key={s._id} className="service-card" style={{ marginBottom: 8 }}>
+          {new Date(s.startTime).toLocaleString()} — {s.client?.name}{' '}
+          <button onClick={() => setOutcome(s._id, 'completed')}>Completed</button>{' '}
+          <button onClick={() => setOutcome(s._id, 'no_show')}>No-show</button>
+        </div>
+      ))}
+
       <h2>Upcoming sessions</h2>
       {sessions.length === 0 && <p>No bookings yet.</p>}
       {sessions.map((s) => (
         <div key={s._id} className="service-card" style={{ marginBottom: 8 }}>
-          <strong>{new Date(s.startTime).toLocaleString()}</strong> — {s.client?.name} ({s.client?.email})
+          <strong>{new Date(s.startTime).toLocaleString()}</strong> — {s.client?.name} ({s.client?.email}){' '}
+          <button onClick={() => setOutcome(s._id, 'cancelled')}>Cancel</button>
         </div>
       ))}
     </div>
   );
 }
+```[cite: 1]

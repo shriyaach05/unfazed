@@ -1,5 +1,5 @@
 const Therapist = require('../models/Therapist');
-const RESERVED = ['login', 'register', 'dashboard', 'api', 'admin', 'schedule', 'clients', 'payments'];
+const RESERVED = ['login', 'register', 'dashboard', 'api', 'admin', 'schedule', 'clients', 'payments', 'analytics', 'plans'];
 
 function slugify(text) {
     return text

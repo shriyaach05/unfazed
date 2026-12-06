@@ -4,6 +4,8 @@ const Client = require('../models/Client');
 const Session = require('../models/Session');
 const sanitizeNote = require('../utils/sanitizeNote');
 const { toTherapistView } = require('../services/noteSerializer');
+const { canAccess } = require('../services/entitlementService');
+const { sendUpgradeRequired } = require('../middleware/entitlementMiddleware');
 
 const TYPES = ['private', 'shared'];
 const FORMATS = ['freeform', 'soap', 'dap'];
@@ -64,6 +66,11 @@ exports.createNote = async (req, res, next) => {
     if (!(await sessionBelongs(req.therapistId, clientId, req.body.session)))
       return res.status(400).json({ message: 'Invalid session' });
 
+    if (out.format && out.format !== 'freeform') {
+      const gate = await canAccess(req.therapistId, 'noteTemplates');
+      if (!gate.allowed) return sendUpgradeRequired(res, gate);
+    }
+
     const type = out.type || 'private'; // safe default
     const note = await SessionNote.create({
       therapist: req.therapistId,
@@ -89,6 +96,11 @@ exports.updateNote = async (req, res, next) => {
 
     const { out, errors } = cleanFields(req.body);
     if (errors.length) return res.status(400).json({ message: errors[0] });
+
+    if (out.format && out.format !== 'freeform' && out.format !== note.format) {
+      const gate = await canAccess(req.therapistId, 'noteTemplates');
+      if (!gate.allowed) return sendUpgradeRequired(res, gate);
+    }
 
     if (req.body.session !== undefined) {
       if (!(await sessionBelongs(req.therapistId, note.client, req.body.session)))

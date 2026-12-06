@@ -12,8 +12,13 @@ async function request(path, options = {}) {
   });
 
   const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || data.errors?.[0]?.msg || 'Something went wrong');
+  if (!res.ok || data === null) {
+    const err = new Error(
+      data?.message || data?.errors?.[0]?.msg || `Request to ${BASE_URL}${path} failed (status ${res.status})`
+    );
+    err.code = data?.code; // e.g. 'UPGRADE_REQUIRED'
+    err.data = data;
+    throw err;
   }
   return data;
 }

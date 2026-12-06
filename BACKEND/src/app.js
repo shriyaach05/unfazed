@@ -40,6 +40,10 @@ const notificationRoutes = require('./routes/notificationRoutes');
 app.use('/api/chat', chatRoutes);
 app.use('/api/notifications', notificationRoutes);
 
+const subscriptionRoutes = require('./routes/subscriptionRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
+app.use('/api/subscription', subscriptionRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use(errorHandler);
 
 module.exports = app;
