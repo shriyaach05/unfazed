@@ -43,10 +43,14 @@ module.exports = function initChat(io) {
     }
 
     socket.on('join', async ({ clientId } = {}, ack) => {
-      const id = await conversationId(clientId);
-      if (!id) return ack?.({ ok: false });
-      socket.join(room(id));
-      ack?.({ ok: true });
+      try {
+        const id = await conversationId(clientId);
+        if (!id) return ack?.({ ok: false });
+        socket.join(room(id));
+        ack?.({ ok: true });
+      } catch {
+        ack?.({ ok: false });
+      }
     });
 
     const recentSends = []; // simple flood control: max 10 messages per 10 seconds
@@ -73,17 +77,25 @@ module.exports = function initChat(io) {
     });
 
     socket.on('typing', async ({ clientId, isTyping } = {}) => {
-      const id = await conversationId(clientId);
-      if (id) socket.to(room(id)).emit('typing', { sender: me.role, isTyping: !!isTyping });
+      try {
+        const id = await conversationId(clientId);
+        if (id) socket.to(room(id)).emit('typing', { sender: me.role, isTyping: !!isTyping });
+      } catch {
+        /* typing indicators are best-effort */
+      }
     });
 
     socket.on('messages:read', async ({ clientId } = {}) => {
-      const id = await conversationId(clientId);
-      if (!id) return;
-      const other = me.role === 'therapist' ? 'client' : 'therapist';
-      const at = new Date();
-      const result = await Message.updateMany({ client: id, sender: other, readAt: null }, { $set: { readAt: at } });
-      if (result.modifiedCount) socket.to(room(id)).emit('messages:read', { by: me.role, at });
+      try {
+        const id = await conversationId(clientId);
+        if (!id) return;
+        const other = me.role === 'therapist' ? 'client' : 'therapist';
+        const at = new Date();
+        const result = await Message.updateMany({ client: id, sender: other, readAt: null }, { $set: { readAt: at } });
+        if (result.modifiedCount) socket.to(room(id)).emit('messages:read', { by: me.role, at });
+      } catch (err) {
+        console.error('messages:read failed:', err.message);
+      }
     });
   });
 };

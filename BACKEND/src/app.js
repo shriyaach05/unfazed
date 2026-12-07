@@ -3,11 +3,19 @@ const cors = require('cors');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
+app.set('trust proxy', 1); // so req.ip is the real client IP behind Render
 
 const paymentRoutes = require('./routes/paymentRoutes');
 const { webhook } = require('./controllers/paymentController');
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+// CLIENT_URL may be one origin or a comma-separated list (e.g. production + Vercel previews).
+// Trailing slashes are stripped because browsers send origins without them.
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+app.set('allowedOrigins', allowedOrigins); // reused by server.js for Socket.IO CORS
+app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins }));
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), webhook);
 
 app.use(express.json());
@@ -24,7 +32,6 @@ app.use('/api/therapists', therapistRoutes);
 const schedulingRoutes = require('./routes/schedulingRoutes');
 app.use('/api/scheduling', schedulingRoutes);
 
-app.set('trust proxy', 1); // so req.ip is the real client IP behind Render (put this near the top, after `const app = express();`)
 const clientRoutes = require('./routes/clientRoutes');
 app.use('/api/clients', clientRoutes);
 

@@ -21,7 +21,12 @@ export default function ChatWindow({ role, token, clientId, loadHistory }) {
       setStatus('online');
       setError('');
       // reload history on every (re)connect so nothing sent while offline is missed
-      loadHistory().then(setMessages).catch((e) => setError(e.message));
+      loadHistory()
+        .then((history) =>
+          // merge, so a live message that arrived while history was loading isn't wiped
+          setMessages((prev) => [...history, ...prev.filter((m) => !history.some((h) => h.id === m.id))])
+        )
+        .catch((e) => setError(e.message));
       socket.emit('join', { clientId }, () => socket.emit('messages:read', { clientId }));
     });
     socket.on('disconnect', () => setStatus('reconnecting...'));
