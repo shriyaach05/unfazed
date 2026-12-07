@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import PasswordInput from '../../components/common/PasswordInput';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -31,7 +32,12 @@ export default function Login() {
         <h1>Welcome back</h1>
         {error && <p className="error">{error}</p>}
         <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
-        <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} />
+        <PasswordInput
+          value={form.password}
+          onChange={handleChange}
+          placeholder="Password"
+          autoComplete="current-password"
+        />
         <button type="submit">Log in</button>
         <p>New here? <Link to="/register">Create an account</Link></p>
       </form>

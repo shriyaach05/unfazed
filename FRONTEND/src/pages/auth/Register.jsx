@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import PasswordInput from '../../components/common/PasswordInput';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -32,7 +33,12 @@ export default function Register() {
         {error && <p className="error">{error}</p>}
         <input name="name" placeholder="Full name (e.g. Dr. Anita Sharma)" value={form.name} onChange={handleChange} />
         <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
-        <input name="password" type="password" placeholder="Password (min 6 characters)" value={form.password} onChange={handleChange} />
+        <PasswordInput
+          value={form.password}
+          onChange={handleChange}
+          placeholder="Password (min 6 characters)"
+          autoComplete="new-password"
+        />
         <button type="submit">Register</button>
         <p>Already registered? <Link to="/login">Log in</Link></p>
       </form>

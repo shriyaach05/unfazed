@@ -142,4 +142,3 @@ export default function Schedule() {
     </div>
   );
 }
-```[cite: 1]
