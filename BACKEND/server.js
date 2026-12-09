@@ -6,6 +6,7 @@ const connectDB = require('./src/config/db');
 const initChat = require('./src/sockets/chatSocket');
 const notificationService = require('./src/services/notificationService');
 const { startScheduler } = require('./src/services/scheduler');
+const { ensureDefaultTiers } = require('./src/services/entitlementService');
 
 const PORT = process.env.PORT || 5000;
 
@@ -16,7 +17,8 @@ const io = new Server(server, {
 });
 initChat(io);
 
-connectDB().then(() => {
+connectDB().then(async () => {
+  await ensureDefaultTiers(); // creates Free / Pro / Premium in the database if they don't exist yet
   notificationService.init(); // registers the event-bus listeners (emails, WhatsApp, reminders)
   startScheduler(); // session reminders + follow-ups
   server.listen(PORT, () => console.log(`API running on port ${PORT}`));

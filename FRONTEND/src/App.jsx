@@ -24,6 +24,7 @@ import Plans from './pages/therapist/Plans';
 export default function App() {
   return (
     <BrowserRouter>
+      <UpgradeProvider>
       <Routes>
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/login" element={<Login />} />
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/plans" element={<Plans />} />
       </Routes>
+      </UpgradeProvider>
     </BrowserRouter>
   );
 }
