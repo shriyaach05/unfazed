@@ -19,12 +19,14 @@ import ClientPortal from './pages/client/ClientPortal';
 import Chat from './pages/therapist/Chat';
 import Notifications from './pages/therapist/Notifications';
 
+import SmoothScroll from './components/common/SmoothScroll';
 import { UpgradeProvider } from './context/UpgradeContext';
 import Analytics from './pages/therapist/Analytics';
 import Plans from './pages/therapist/Plans';
 export default function App() {
   return (
     <BrowserRouter>
+      <SmoothScroll />
       <UpgradeProvider>
       <Routes>
         <Route path="/" element={<Home />} />
