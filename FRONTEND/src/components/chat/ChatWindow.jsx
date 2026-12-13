@@ -88,7 +88,7 @@ export default function ChatWindow({ role, token, clientId, loadHistory }) {
 
   return (
     <div className="chat">
-      <div className="chat-status">{status}</div>
+      <div className="chat-status" data-state={status}>{status}</div>
       <div className="chat-messages">
         {messages.length === 0 && <small>No messages yet. Say hello 👋</small>}
         {messages.map((m) => (
@@ -98,8 +98,8 @@ export default function ChatWindow({ role, token, clientId, loadHistory }) {
         <div ref={bottomRef} />
       </div>
       {error && <p className="error">{error}</p>}
-      <form onSubmit={send} className="row">
-        <input style={{ flex: 1 }} placeholder="Type a message" value={text} onChange={handleChange} maxLength={2000} />
+      <form onSubmit={send} className="chat-form">
+        <input aria-label="Message" placeholder="Type a message" value={text} onChange={handleChange} maxLength={2000} />
         <button type="submit">Send</button>
       </form>
     </div>

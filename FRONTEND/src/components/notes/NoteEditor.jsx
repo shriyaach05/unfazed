@@ -3,7 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 
 function Btn({ label, active, onClick }) {
   return (
-    <button type="button" className={`chip ${active ? 'active' : ''}`} onClick={onClick}>
+    <button type="button" className={`chip btn-sm ${active ? 'active' : ''}`} onClick={onClick}>
       {label}
     </button>
   );

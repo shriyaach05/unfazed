@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { apiGet, apiPut, apiPatch } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import AppShell from '../../components/layout/AppShell';
+import PageHeader from '../../components/layout/PageHeader';
+import Loading from '../../components/common/Loading';
+import Icon from '../../components/common/Icon';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // index + 1 = dayOfWeek
 
@@ -51,7 +55,7 @@ export default function Schedule() {
   }, [therapist]);
 
   if (!therapist) return <Navigate to="/login" />;
-  if (!settings) return <p>Loading...</p>;
+  if (!settings) return <AppShell><Loading /></AppShell>;
 
   const updateDay = (i, changes) => setWeek(week.map((d, idx) => (idx === i ? { ...d, ...changes } : d)));
 
@@ -77,68 +81,98 @@ export default function Schedule() {
   }
 
   return (
-    <div className="booking">
-      <p><Link to="/dashboard">← Dashboard</Link></p>
-      <form onSubmit={handleSave} className="card" style={{ maxWidth: 'none' }}>
-        <h1>Your availability</h1>
+    <AppShell>
+      <PageHeader title="Schedule" subtitle="Set when clients can book, and close out sessions that have happened." />
 
-        <label>Timezone (e.g. Asia/Kolkata)</label>
-        <input value={settings.timezone} onChange={(e) => setSettings({ ...settings, timezone: e.target.value })} />
+      <form onSubmit={handleSave} className="card">
+        <h2 style={{ fontSize: '1.25rem' }}>Your availability</h2>
 
-        <label>Session length</label>
-        <select value={settings.sessionDuration} onChange={(e) => setSettings({ ...settings, sessionDuration: e.target.value })}>
-          {[30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} minutes</option>)}
-        </select>
-
-        <label>Buffer between sessions (minutes)</label>
-        <input type="number" min="0" max="60" value={settings.bufferMinutes} onChange={(e) => setSettings({ ...settings, bufferMinutes: e.target.value })} />
-
-        <h2>Weekly hours</h2>
-        {week.map((d, i) => (
-          <div className="row" key={d.dayOfWeek}>
-            <input type="checkbox" checked={d.enabled} onChange={(e) => updateDay(i, { enabled: e.target.checked })} />
-            <strong style={{ width: 40 }}>{DAYS[i]}</strong>
-            <input type="time" value={d.start} disabled={!d.enabled} onChange={(e) => updateDay(i, { start: e.target.value })} />
-            <span>to</span>
-            <input type="time" value={d.end} disabled={!d.enabled} onChange={(e) => updateDay(i, { end: e.target.value })} />
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="tz">Timezone</label>
+            <input id="tz" value={settings.timezone} onChange={(e) => setSettings({ ...settings, timezone: e.target.value })} />
+            <span className="field-hint">For example, Asia/Kolkata.</span>
           </div>
-        ))}
-
-        <h2>Days off</h2>
-        <div className="row">
-          <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
-          <button type="button" onClick={addBlockedDate}>Add</button>
+          <div className="field">
+            <label htmlFor="dur">Session length</label>
+            <select id="dur" value={settings.sessionDuration} onChange={(e) => setSettings({ ...settings, sessionDuration: e.target.value })}>
+              {[30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="buf">Buffer between sessions (minutes)</label>
+            <input id="buf" type="number" min="0" max="60" value={settings.bufferMinutes} onChange={(e) => setSettings({ ...settings, bufferMinutes: e.target.value })} />
+          </div>
         </div>
-        <div className="chips">
-          {blockedDates.map((d) => (
-            <button type="button" key={d} className="chip" onClick={() => setBlockedDates(blockedDates.filter((x) => x !== d))}>
-              {d} ✕
-            </button>
+
+        <div>
+          <h3 style={{ marginBottom: 4 }}>Weekly hours</h3>
+          {week.map((d, i) => (
+            <div className={`day-row ${d.enabled ? '' : 'off'}`} key={d.dayOfWeek}>
+              <input type="checkbox" aria-label={`Open on ${DAYS[i]}`} checked={d.enabled} onChange={(e) => updateDay(i, { enabled: e.target.checked })} />
+              <strong>{DAYS[i]}</strong>
+              <input type="time" aria-label={`${DAYS[i]} start`} value={d.start} disabled={!d.enabled} onChange={(e) => updateDay(i, { start: e.target.value })} />
+              <span className="muted">to</span>
+              <input type="time" aria-label={`${DAYS[i]} end`} value={d.end} disabled={!d.enabled} onChange={(e) => updateDay(i, { end: e.target.value })} />
+            </div>
           ))}
         </div>
 
-        <button type="submit">Save availability</button>
-        {message && <p>{message}</p>}
+        <div>
+          <h3>Days off</h3>
+          <div className="row" style={{ marginBottom: 12 }}>
+            <input type="date" aria-label="Day off" value={newDate} onChange={(e) => setNewDate(e.target.value)} style={{ maxWidth: 220 }} />
+            <button type="button" className="btn-quiet" onClick={addBlockedDate}>Add day off</button>
+          </div>
+          <div className="chips" style={{ marginBottom: 0 }}>
+            {blockedDates.map((d) => (
+              <button type="button" key={d} className="chip" onClick={() => setBlockedDates(blockedDates.filter((x) => x !== d))} aria-label={`Remove ${d}`}>
+                {d} <Icon name="x" size={14} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="row">
+          <button type="submit">Save availability</button>
+          {message && <span className={message === 'Saved!' ? 'notice' : 'error'} role="status">{message}</span>}
+        </div>
       </form>
 
-      <h2>Needs an outcome</h2>
-      {pending.length === 0 && <p>All caught up.</p>}
-      {pending.map((s) => (
-        <div key={s._id} className="service-card" style={{ marginBottom: 8 }}>
-          {new Date(s.startTime).toLocaleString()} — {s.client?.name}{' '}
-          <button onClick={() => setOutcome(s._id, 'completed')}>Completed</button>{' '}
-          <button onClick={() => setOutcome(s._id, 'no_show')}>No-show</button>
+      <section className="section">
+        <h2>Needs an outcome</h2>
+        {pending.length === 0 && <p className="empty">All caught up.</p>}
+        <div className="stack">
+          {pending.map((s) => (
+            <div key={s._id} className="item">
+              <div className="item-main">
+                <strong>{s.client?.name}</strong>
+                <small>{new Date(s.startTime).toLocaleString()}</small>
+              </div>
+              <div className="item-actions">
+                <button className="btn-sm" onClick={() => setOutcome(s._id, 'completed')}>Completed</button>
+                <button className="btn-sm btn-ghost" onClick={() => setOutcome(s._id, 'no_show')}>No-show</button>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      </section>
 
-      <h2>Upcoming sessions</h2>
-      {sessions.length === 0 && <p>No bookings yet.</p>}
-      {sessions.map((s) => (
-        <div key={s._id} className="service-card" style={{ marginBottom: 8 }}>
-          <strong>{new Date(s.startTime).toLocaleString()}</strong> — {s.client?.name} ({s.client?.email}){' '}
-          <button onClick={() => setOutcome(s._id, 'cancelled')}>Cancel</button>
+      <section className="section">
+        <h2>Upcoming sessions</h2>
+        {sessions.length === 0 && <p className="empty">No bookings yet. Share your public link to get started.</p>}
+        <div className="stack">
+          {sessions.map((s) => (
+            <div key={s._id} className="item">
+              <div className="item-main">
+                <strong>{new Date(s.startTime).toLocaleString()}</strong>
+                <small>{s.client?.name} ({s.client?.email})</small>
+              </div>
+              <button className="btn-sm btn-danger" onClick={() => setOutcome(s._id, 'cancelled')}>Cancel</button>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      </section>
+    </AppShell>
   );
 }

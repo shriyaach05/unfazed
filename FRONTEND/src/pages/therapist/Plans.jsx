@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { apiGet, apiPut } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import AppShell from '../../components/layout/AppShell';
+import PageHeader from '../../components/layout/PageHeader';
 
 const describe = (f) =>
   [
@@ -38,20 +40,28 @@ export default function Plans() {
   }
 
   return (
-    <div className="booking" style={{ maxWidth: 900 }}>
-      <p><Link to="/dashboard">← Dashboard</Link></p>
-      <h1>Plans</h1>
-      {message && <p>{message}</p>}
+    <AppShell>
+      <PageHeader title="Plans" subtitle="Pick what fits your practice today. You can change it whenever you like." />
+      {message && <p className="notice" role="status" style={{ marginBottom: 20 }}>{message}</p>}
       <div className="plan-grid">
         {tiers.map((t) => (
           <div key={t._id} className={`plan ${t.key === currentKey ? 'current' : ''}`}>
+            {t.key === currentKey && <span className="plan-flag">Current plan</span>}
             <h2>{t.name}</h2>
-            <h3>{t.monthlyPricePaise ? `₹${t.monthlyPricePaise / 100}/month` : 'Free'}</h3>
-            <ul>{describe(t.features).map((line) => <li key={line}>{line}</li>)}</ul>
-            {t.key === currentKey ? <strong>Current plan</strong> : <button onClick={() => choose(t.key)}>Switch to {t.name}</button>}
+            <div className="price">
+              ₹{t.monthlyPricePaise / 100}<small> / month</small>
+            </div>
+            <ul className="ticks">{describe(t.features).map((line) => <li key={line}>{line}</li>)}</ul>
+            <div className="plan-cta">
+              {t.key === currentKey ? (
+                <button type="button" className="btn-block btn-ghost" disabled>You're on this plan</button>
+              ) : (
+                <button type="button" className="btn-block" onClick={() => choose(t.key)}>Switch to {t.name}</button>
+              )}
+            </div>
           </div>
         ))}
       </div>
-    </div>
+    </AppShell>
   );
 }

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../../components/common/PasswordInput';
+import AuthLayout from '../../components/layout/AuthLayout';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -27,20 +28,24 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <form onSubmit={handleSubmit} className="card">
+    <AuthLayout headline="Make room for the work that matters." text="Your schedule, clients and notes are waiting where you left them.">
+      <form onSubmit={handleSubmit} className="auth-form">
         <h1>Welcome back</h1>
-        {error && <p className="error">{error}</p>}
-        <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
+        <p className="sub">Log in to your practice.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="field">
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={handleChange} />
+        </div>
         <PasswordInput
           value={form.password}
           onChange={handleChange}
-          placeholder="Password"
+          placeholder="Your password"
           autoComplete="current-password"
         />
-        <button type="submit">Log in</button>
-        <p>New here? <Link to="/register">Create an account</Link></p>
+        <button type="submit" className="btn-lg">Log in</button>
+        <p className="auth-alt">New here? <Link to="/register">Create an account</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { apiGet, apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import useEntitlement from '../../hooks/useEntitlement';
 import { useUpgrade } from '../../context/UpgradeContext';
+import AppShell from '../../components/layout/AppShell';
+import PageHeader from '../../components/layout/PageHeader';
+import StatusPill from '../../components/common/StatusPill';
+import Icon from '../../components/common/Icon';
 
 export default function Clients() {
   const { therapist } = useAuth();
@@ -56,15 +60,25 @@ export default function Clients() {
   }
 
   return (
-    <div className="booking" style={{ maxWidth: 900 }}>
-      <p><Link to="/dashboard">← Dashboard</Link></p>
-      <h1>Clients</h1>
-      {cap && <p><small>Active clients: {cap.used}{cap.limit !== null && ` / ${cap.limit}`}</small></p>}
-      {error && <p className="error">{error}</p>}
+    <AppShell>
+      <PageHeader
+        title="Clients"
+        subtitle={cap ? `${cap.used}${cap.limit !== null ? ` of ${cap.limit}` : ''} active clients on your plan.` : undefined}
+      />
+      {error && <p className="error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
-      <div className="row">
-        <input placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+      <form onSubmit={addClient} className="card card-tint" style={{ marginBottom: 24 }}>
+        <h2 style={{ fontSize: '1.1rem' }}>Add a client</h2>
+        <div className="row">
+          <input aria-label="Client name" placeholder="Client name" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} />
+          <input aria-label="Client email" placeholder="Email" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} />
+          <button type="submit">Add client</button>
+        </div>
+      </form>
+
+      <div className="row" style={{ marginBottom: 14 }}>
+        <input aria-label="Search clients" placeholder="Search by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} style={{ maxWidth: 200 }}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -72,39 +86,33 @@ export default function Clients() {
         </select>
       </div>
 
-      <form onSubmit={addClient} className="row">
-        <input placeholder="New client name" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} />
-        <input placeholder="Email" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} />
-        <button type="submit">Add</button>
-      </form>
-
-      <div style={{ overflowX: 'auto' }}>
+      <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
-              <th onClick={() => toggleSort('name')}>Name{arrow('name')}</th>
+              <th className="sortable" onClick={() => toggleSort('name')}>Name{arrow('name')}</th>
               <th>Email</th>
-              <th onClick={() => toggleSort('lastSession')}>Last session{arrow('lastSession')}</th>
-              <th onClick={() => toggleSort('status')}>Status{arrow('status')}</th>
+              <th className="sortable" onClick={() => toggleSort('lastSession')}>Last session{arrow('lastSession')}</th>
+              <th className="sortable" onClick={() => toggleSort('status')}>Status{arrow('status')}</th>
               <th>Tags</th>
               <th>Intake</th>
             </tr>
           </thead>
           <tbody>
             {clients.map((c) => (
-              <tr key={c._id} onClick={() => navigate(`/clients/${c._id}`)}>
-                <td>{c.name}</td>
+              <tr key={c._id} className="click" onClick={() => navigate(`/clients/${c._id}`)}>
+                <td><strong>{c.name}</strong></td>
                 <td>{c.email}</td>
                 <td>{c.lastSession ? new Date(c.lastSession).toLocaleDateString() : '—'}</td>
-                <td>{c.status}</td>
+                <td><StatusPill status={c.status} /></td>
                 <td>{c.tags.join(', ')}</td>
-                <td>{c.intakeDone ? '✅' : 'Pending'}</td>
+                <td>{c.intakeDone ? <span className="pill pill-ok">Done</span> : <span className="pill pill-warn">Pending</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {clients.length === 0 && <p>No clients found.</p>}
-    </div>
+      {clients.length === 0 && <p className="empty" style={{ marginTop: 14 }}>No clients found. Add your first client above, or clear the search.</p>}
+    </AppShell>
   );
 }

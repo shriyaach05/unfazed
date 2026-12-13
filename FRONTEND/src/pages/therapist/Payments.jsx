@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { apiGet, apiPost, apiDelete, apiBlob } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import AppShell from '../../components/layout/AppShell';
+import PageHeader from '../../components/layout/PageHeader';
+import StatusPill from '../../components/common/StatusPill';
+import Loading from '../../components/common/Loading';
 
 const rupees = (paise) => `₹${((paise || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const emptyForm = { name: '', sessionCount: 6, perSessionRate: '', validityDays: 90 };
@@ -22,7 +26,7 @@ export default function Payments() {
   }, [therapist]);
 
   if (!therapist) return <Navigate to="/login" />;
-  if (!data) return <p style={{ padding: 32 }}>Loading...</p>;
+  if (!data) return <AppShell><Loading /></AppShell>;
 
   async function addPackage(e) {
     e.preventDefault();
@@ -52,54 +56,61 @@ export default function Payments() {
   const { totals, payments } = data;
 
   return (
-    <div className="booking" style={{ maxWidth: 900 }}>
-      <p><Link to="/dashboard">← Dashboard</Link></p>
-      <h1>Payments</h1>
+    <AppShell>
+      <PageHeader title="Payments" subtitle="What clients have paid, and the session packages you offer." />
 
-      <div className="chips">
-        <div className="service-card"><small>Collected</small><h2>{rupees(totals.gross)}</h2></div>
-        <div className="service-card"><small>Your earnings (after fees)</small><h2>{rupees(totals.net)}</h2></div>
-        <div className="service-card"><small>Paid orders</small><h2>{totals.count}</h2></div>
+      <div className="stats">
+        <div className="stat"><small>Collected</small><h2>{rupees(totals.gross)}</h2></div>
+        <div className="stat"><small>Your earnings (after fees)</small><h2>{rupees(totals.net)}</h2></div>
+        <div className="stat"><small>Paid orders</small><h2>{totals.count}</h2></div>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
+      <div className="table-wrap">
         <table className="table">
           <thead>
             <tr><th>Date</th><th>Client</th><th>For</th><th>Amount</th><th>Status</th><th></th></tr>
           </thead>
           <tbody>
             {payments.map((p) => (
-              <tr key={p._id} style={{ cursor: 'default' }}>
+              <tr key={p._id}>
                 <td>{new Date(p.createdAt).toLocaleDateString()}</td>
-                <td>{p.client?.name}</td>
+                <td><strong>{p.client?.name}</strong></td>
                 <td>{p.description}</td>
                 <td>{rupees(p.amount)}</td>
-                <td>{p.status}</td>
-                <td>{p.status === 'captured' && <button onClick={() => downloadInvoice(p)}>Invoice</button>}</td>
+                <td><StatusPill status={p.status} /></td>
+                <td>{p.status === 'captured' && <button className="btn-sm btn-quiet" onClick={() => downloadInvoice(p)}>Invoice</button>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {payments.length === 0 && <p>No payments yet.</p>}
+      {payments.length === 0 && <p className="empty" style={{ marginTop: 14 }}>No payments yet. They'll appear here when a client books a paid session.</p>}
 
-      <h2>Session packages</h2>
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={addPackage} className="row">
-        <input placeholder="Name (e.g. Starter pack)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <select value={form.sessionCount} onChange={(e) => setForm({ ...form, sessionCount: e.target.value })}>
-          {[3, 6, 12].map((n) => <option key={n} value={n}>{n} sessions</option>)}
-        </select>
-        <input type="number" min="1" placeholder="₹ per session" value={form.perSessionRate} onChange={(e) => setForm({ ...form, perSessionRate: e.target.value })} />
-        <input type="number" min="1" max="365" placeholder="Valid days" value={form.validityDays} onChange={(e) => setForm({ ...form, validityDays: e.target.value })} />
-        <button type="submit">Add</button>
-      </form>
-      {packages.map((p) => (
-        <div key={p._id} className="service-card" style={{ marginTop: 8 }}>
-          <strong>{p.name}</strong>: {p.sessionCount} × {rupees(p.perSessionRate)} = {rupees(p.sessionCount * p.perSessionRate)}, valid {p.validityDays} days{' '}
-          <button onClick={() => removePackage(p._id)}>Remove</button>
+      <section className="section">
+        <h2>Session packages</h2>
+        <form onSubmit={addPackage} className="card card-tint">
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+            <div className="field"><label htmlFor="pk-name">Name</label><input id="pk-name" placeholder="Starter pack" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+            <div className="field"><label htmlFor="pk-count">Sessions</label>
+              <select id="pk-count" value={form.sessionCount} onChange={(e) => setForm({ ...form, sessionCount: e.target.value })}>
+                {[3, 6, 12].map((n) => <option key={n} value={n}>{n} sessions</option>)}
+              </select>
+            </div>
+            <div className="field"><label htmlFor="pk-rate">₹ per session</label><input id="pk-rate" type="number" min="1" placeholder="1200" value={form.perSessionRate} onChange={(e) => setForm({ ...form, perSessionRate: e.target.value })} /></div>
+            <div className="field"><label htmlFor="pk-days">Valid for (days)</label><input id="pk-days" type="number" min="1" max="365" value={form.validityDays} onChange={(e) => setForm({ ...form, validityDays: e.target.value })} /></div>
+          </div>
+          <div><button type="submit">Add package</button></div>
+        </form>
+        <div className="stack" style={{ marginTop: 12 }}>
+          {packages.map((p) => (
+            <div key={p._id} className="item">
+              <span><strong>{p.name}</strong> <span className="muted">• {p.sessionCount} × {rupees(p.perSessionRate)} = {rupees(p.sessionCount * p.perSessionRate)}, valid {p.validityDays} days</span></span>
+              <button className="btn-sm btn-danger" onClick={() => removePackage(p._id)}>Remove</button>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      </section>
+    </AppShell>
   );
 }

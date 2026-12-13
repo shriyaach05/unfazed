@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../../components/common/PasswordInput';
+import AuthLayout from '../../components/layout/AuthLayout';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -27,21 +28,28 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
-      <form onSubmit={handleSubmit} className="card">
+    <AuthLayout headline="Your practice page, ready in minutes." text="Add your details and a few weekly hours. Your clients get a link, and can book straight away.">
+      <form onSubmit={handleSubmit} className="auth-form">
         <h1>Create your practice page</h1>
-        {error && <p className="error">{error}</p>}
-        <input name="name" placeholder="Full name (e.g. Dr. Anita Sharma)" value={form.name} onChange={handleChange} />
-        <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
+        <p className="sub">Free to start. No card needed.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="field">
+          <label htmlFor="name">Full name</label>
+          <input id="name" name="name" placeholder="e.g. Dr. Anita Sharma" autoComplete="name" value={form.name} onChange={handleChange} />
+        </div>
+        <div className="field">
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={handleChange} />
+        </div>
         <PasswordInput
           value={form.password}
           onChange={handleChange}
-          placeholder="Password (min 6 characters)"
+          placeholder="At least 6 characters"
           autoComplete="new-password"
         />
-        <button type="submit">Register</button>
-        <p>Already registered? <Link to="/login">Log in</Link></p>
+        <button type="submit" className="btn-lg">Create account</button>
+        <p className="auth-alt">Already registered? <Link to="/login">Log in</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }
