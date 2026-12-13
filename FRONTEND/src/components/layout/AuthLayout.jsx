@@ -1,20 +1,13 @@
 import Brand from '../common/Brand';
-import Orb from '../common/Orb';
+import PaperScene from '../common/PaperScene';
 
-// Split screen used by Login and Register: calm brand panel on one side, the form on the other.
-export default function AuthLayout({ headline, text, children }) {
+// Login and Register: form on the left, layered paper-cut artwork on the right.
+// On small screens the artwork becomes the backdrop and the form sits on frosted glass.
+export default function AuthLayout({ children }) {
   return (
     <div className="auth">
-      <aside className="auth-art">
-        <Brand />
-        <h2>{headline}</h2>
-        <p>{text}</p>
-        <div className="scene" aria-hidden="true">
-          <span className="pebble pebble-a" style={{ width: '34%', right: '4%', top: 0 }} />
-          <span className="pebble pebble-b" style={{ width: '26%', left: '2%', bottom: 0 }} />
-          <Orb className="scene-orb" />
-        </div>
-      </aside>
+      <PaperScene />
+      <div className="auth-brand"><Brand /></div>
       <main className="auth-main">{children}</main>
     </div>
   );

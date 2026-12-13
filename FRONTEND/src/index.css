@@ -407,21 +407,30 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
 /* ==========================================================================
    Auth
    ========================================================================== */
-.auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
-.auth-art {
-  position: relative; overflow: hidden; background: var(--brand-wash);
-  padding: clamp(28px, 4vw, 56px); display: flex; flex-direction: column; gap: 24px;
-}
-.auth-art h2 { font-size: clamp(2rem, 1rem + 2.6vw, 3.2rem); line-height: 1.05; max-width: 14ch; margin: auto 0 0; }
-.auth-art p { color: var(--ink-2); max-width: 36ch; margin: 0; }
-.auth-art .scene { position: relative; height: clamp(160px, 28vh, 300px); margin-top: 8px; }
-.auth-main { display: flex; align-items: center; justify-content: center; padding: clamp(24px, 5vw, 64px); }
-.auth-form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 18px; }
+.auth { position: relative; min-height: 100vh; overflow: hidden; background: var(--surface); isolation: isolate; }
+.paper-scene { position: absolute; inset: 0 0 0 auto; width: min(64%, 920px); height: 100%; z-index: -1; }
+.frond { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 9s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
+.auth-brand { position: absolute; top: 28px; left: clamp(24px, 5vw, 64px); z-index: 2; }
+.auth-main { min-height: 100vh; width: min(52%, 640px); display: flex; align-items: center; padding: 96px clamp(24px, 5vw, 64px) 48px; }
+.auth-form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; }
 .auth-form h1 { font-size: clamp(1.9rem, 1.2rem + 1.6vw, 2.5rem); margin: 0; }
 .auth-form .sub { color: var(--ink-2); margin: -8px 0 0; }
+.auth-form input { border-radius: 999px; padding-inline: 1.15rem; }
+.auth-form textarea { border-radius: var(--r-s); }
+.auth-form .password-field input { padding-right: 4.8rem; }
 .auth-alt { margin: 4px 0 0; color: var(--ink-2); }
+.demo-box {
+  margin-top: 6px; padding: 16px 18px; border-radius: 20px; background: var(--brand-wash);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.demo-box .btn-quiet { background: #fff; }
+.demo-box .btn-quiet:hover { background: var(--peach-wash); }
+.demo-box strong { font-family: var(--display); font-size: 1.02rem; }
+.demo-box dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; font-size: 0.92rem; }
+.demo-box dt { color: var(--ink-2); }
+.demo-box dd { margin: 0; font-weight: 600; word-break: break-all; user-select: all; }
 
-.auth-art .scene .orb { position: absolute; height: 100%; left: 24%; top: 0; }
 
 /* ==========================================================================
    Public pages (home, profile, booking, intake, portal)
@@ -691,11 +700,15 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(36, 31, 58, 0.4); animation: fade-in 0.2s; }
 }
 @media (max-width: 900px) {
-  .hero2, .auth, .pro-grid, .book-grid, .footer-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero2, .pro-grid, .book-grid, .footer-grid { grid-template-columns: minmax(0, 1fr); }
   .hero2-art { max-width: 460px; }
-  .auth-art { padding-bottom: 32px; }
-  .auth-art h2 { margin-top: 8px; }
-  .auth-art .scene { display: none; }
+  .paper-scene { width: 100%; }
+  .auth-main { width: 100%; justify-content: center; padding: 88px 20px 32px; }
+  .auth-form {
+    padding: 28px 24px; border-radius: 28px; background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: var(--shadow-float);
+  }
   .cta-card, .book-side { position: static; }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .step { padding-left: 80px; }

@@ -28,7 +28,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout headline="Your practice page, ready in minutes." text="Add your details and a few weekly hours. Your clients get a link, and can book straight away.">
+    <AuthLayout>
       <form onSubmit={handleSubmit} className="auth-form">
         <h1>Create your practice page</h1>
         <p className="sub">Free to start. No card needed.</p>

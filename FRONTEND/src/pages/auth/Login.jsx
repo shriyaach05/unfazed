@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
+import { DEMO } from '../../config/demo';
 import PasswordInput from '../../components/common/PasswordInput';
 import AuthLayout from '../../components/layout/AuthLayout';
 
@@ -15,11 +16,10 @@ export default function Login() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  async function login(credentials) {
     setError('');
     try {
-      const data = await apiPost('/auth/login', form);
+      const data = await apiPost('/auth/login', credentials);
       saveLogin(data);
       navigate('/dashboard');
     } catch (err) {
@@ -27,8 +27,13 @@ export default function Login() {
     }
   }
 
+  function handleSubmit(e) {
+    e.preventDefault();
+    login(form);
+  }
+
   return (
-    <AuthLayout headline="Make room for the work that matters." text="Your schedule, clients and notes are waiting where you left them.">
+    <AuthLayout>
       <form onSubmit={handleSubmit} className="auth-form">
         <h1>Welcome back</h1>
         <p className="sub">Log in to your practice.</p>
@@ -45,6 +50,19 @@ export default function Login() {
         />
         <button type="submit" className="btn-lg">Log in</button>
         <p className="auth-alt">New here? <Link to="/register">Create an account</Link></p>
+
+        {DEMO.show && (
+          <div className="demo-box">
+            <strong>Reviewing this project?</strong>
+            <dl>
+              <dt>Email</dt><dd>{DEMO.email}</dd>
+              <dt>Password</dt><dd>{DEMO.password}</dd>
+            </dl>
+            <button type="button" className="btn-quiet" onClick={() => login({ email: DEMO.email, password: DEMO.password })}>
+              Log in as the demo therapist
+            </button>
+          </div>
+        )}
       </form>
     </AuthLayout>
   );
