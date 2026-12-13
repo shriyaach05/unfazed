@@ -3,6 +3,9 @@
 //   email:    demo@unfazed.test
 //   password: Demo@1234
 //
+// It also creates two private client links (see DEMO.portalToken / DEMO.intakeToken) so the
+// client portal and intake form can be tried without an account.
+//
 // It is (re)created every time the server starts, with fresh sample data dated relative to
 // "now", and it is put on the Premium plan so every feature can be tried. Turn it off in
 // production by setting DEMO_MODE=false.
@@ -17,7 +20,15 @@ const Package = require('../models/Package');
 const Payment = require('../models/Payment');
 const { priceBreakdown } = require('./pricing');
 
-const DEMO = { email: 'demo@unfazed.test', password: 'Demo@1234', name: 'Dr. Demo Therapist', slug: 'dr-demo' };
+const DEMO = {
+  email: 'demo@unfazed.test',
+  password: 'Demo@1234',
+  name: 'Dr. Demo Therapist',
+  slug: 'dr-demo',
+  // Fixed private links so reviewers can try the client side too:
+  portalToken: 'demo-portal-asha', // /dr-demo/portal/demo-portal-asha  (client portal for Asha Rao)
+  intakeToken: 'demo-intake-dev', //  /dr-demo/intake/demo-intake-dev   (intake form for Dev Mehta)
+};
 const RATE = 150000; // paise, i.e. Rs 1,500
 const HOUR_MS = 3600000;
 
@@ -59,6 +70,8 @@ function buildDemoData(therapistId) {
         ipAddress: '203.0.113.7',
       },
     ],
+    ...(i === 0 && { portalToken: DEMO.portalToken }),
+    ...(i === 3 && { intakeToken: DEMO.intakeToken }),
     ...(intakeDone && {
       intake: {
         completedAt: daysFromNow(-38 - i, 6),
