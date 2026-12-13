@@ -5,10 +5,13 @@ import { useAuth } from '../../context/AuthContext';
 import { DEMO } from '../../config/demo';
 import PasswordInput from '../../components/common/PasswordInput';
 import AuthLayout from '../../components/layout/AuthLayout';
+import RoleSwitch from '../../components/common/RoleSwitch';
+import ClientAccess from '../../components/common/ClientAccess';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [role, setRole] = useState('therapist');
   const { saveLogin } = useAuth();
   const navigate = useNavigate();
 
@@ -34,7 +37,11 @@ export default function Login() {
 
   return (
     <AuthLayout>
+      {role === 'client' ? (
+        <ClientAccess mode="login" role={role} onRole={setRole} />
+      ) : (
       <form onSubmit={handleSubmit} className="auth-form">
+        <RoleSwitch role={role} onChange={setRole} />
         <h1>Welcome back</h1>
         <p className="sub">Log in to your practice.</p>
         {error && <p className="error" role="alert">{error}</p>}
@@ -64,6 +71,7 @@ export default function Login() {
           </div>
         )}
       </form>
+      )}
     </AuthLayout>
   );
 }

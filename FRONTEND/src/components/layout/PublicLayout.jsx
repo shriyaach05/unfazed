@@ -15,9 +15,11 @@ export default function PublicLayout({ children, minimal = false, links = false 
             <nav className="pub-links" aria-label="Primary">
               {links && (
                 <>
+                  <a href="#services" className="hide-sm">Services</a>
                   <a href="#how" className="hide-sm">How it works</a>
                   <a href="#therapists" className="hide-sm">For therapists</a>
                   <a href="#plans" className="hide-sm">Plans</a>
+                  <a href="#faq" className="hide-sm">FAQ</a>
                 </>
               )}
               {therapist ? (

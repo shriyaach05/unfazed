@@ -674,6 +674,61 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
 .closer .orb-core { background: var(--peach); }
 .closer-in { position: relative; z-index: 1; }
 
+/* Services, trust, featured therapist, FAQ */
+.services { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: clamp(28px, 6vw, 88px); align-items: start; }
+.services-intro { position: sticky; top: 100px; }
+.services-intro h2 { font-size: clamp(1.9rem, 1rem + 2.6vw, 3rem); margin-bottom: 14px; }
+.services-intro p { color: var(--ink-2); font-size: 1.08rem; margin-bottom: 22px; }
+.service-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.service { display: flex; gap: 16px; padding: 26px 0; border-top: 1px solid var(--line); }
+.service h3 { margin-bottom: 6px; }
+.service p { margin: 0; color: var(--ink-2); font-size: 0.97rem; }
+.service-icon {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: var(--brand);
+  background: var(--brand-wash); border-radius: 58% 42% 55% 45% / 50% 55% 45% 50%;
+  transition: transform 0.4s var(--ease), border-radius 0.4s var(--ease);
+}
+.service:nth-child(4n + 2) .service-icon, .service:nth-child(4n + 3) .service-icon { background: var(--mint-wash); }
+.service:nth-child(4n + 4) .service-icon { background: var(--peach-wash); }
+.service:hover .service-icon { transform: rotate(-8deg) scale(1.06); border-radius: 42% 58% 46% 54% / 55% 45% 55% 45%; }
+.concerns { margin-top: clamp(36px, 5vw, 64px); padding-top: 32px; border-top: 1px solid var(--line); }
+.concerns h3 { margin-bottom: 16px; }
+.concerns .tag { transition: transform 0.25s var(--ease); }
+.concerns .tag:hover { transform: translateY(-2px); }
+
+.feature {
+  display: flex; gap: clamp(20px, 4vw, 48px); align-items: center; padding: clamp(24px, 4vw, 48px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
+}
+.feature h3 { font-size: clamp(1.5rem, 1rem + 1.4vw, 2rem); }
+.feature-bio { color: var(--ink-2); max-width: 58ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); }
+.trust-icon { color: var(--brand); margin-bottom: 14px; }
+.trust p { color: var(--ink-2); margin: 0; max-width: 38ch; }
+
+.faq-wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: clamp(28px, 6vw, 88px); align-items: start; }
+.faq details { border-top: 1px solid var(--line); }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0;
+  cursor: pointer; list-style: none; font-family: var(--display); font-weight: 600; font-size: 1.1rem; letter-spacing: -0.01em;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--brand-d); }
+.faq summary .icon { flex: none; color: var(--ink-3); transition: transform 0.3s var(--ease); }
+.faq details[open] summary .icon { transform: rotate(180deg); color: var(--brand); }
+.faq details p { margin: 0 0 22px; color: var(--ink-2); max-width: 60ch; animation: fade-in 0.3s ease-out; }
+
+/* Therapist / Client switch and demo links (auth pages) */
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; background: var(--paper-2); align-self: flex-start; }
+.seg button { background: transparent; color: var(--ink-2); padding: 0.45rem 1.25rem; font-size: 0.92rem; }
+.seg button:hover { background: transparent; color: var(--ink); }
+.seg button.on, .seg button.on:hover { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(36, 31, 58, 0.15); }
+.demo-links { display: grid; gap: 8px; }
+.demo-links .btn { background: #fff; justify-content: space-between; }
+.demo-links .btn:hover { background: var(--peach-wash); }
+
 /* ==========================================================================
    Reveal on scroll
    ========================================================================== */
@@ -710,6 +765,9 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
     border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: var(--shadow-float);
   }
   .cta-card, .book-side { position: static; }
+  .services, .faq-wrap { grid-template-columns: minmax(0, 1fr); }
+  .services-intro { position: static; }
+  .trust { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .step { padding-left: 80px; }
   .step-mark { position: absolute; left: 0; top: 0; margin: 0; }
@@ -726,7 +784,8 @@ input[type='checkbox']:focus, input[type='radio']:focus { box-shadow: none; }
   .t-small { grid-column: 1 / -1; }
   .mock-toast { display: none; }
   .mock { width: 84%; padding: 16px; }
-  .pro-head { flex-direction: column; align-items: flex-start; }
+  .pro-head, .feature { flex-direction: column; align-items: flex-start; }
+  .service-list { grid-template-columns: minmax(0, 1fr); }
   .day-row { grid-template-columns: 24px 44px minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; }
   .hero2-cta .btn { flex: 1 1 100%; }
   .closer .orb { opacity: 0.45; right: -30%; }

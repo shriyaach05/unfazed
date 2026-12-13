@@ -4,10 +4,13 @@ import { apiPost } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../../components/common/PasswordInput';
 import AuthLayout from '../../components/layout/AuthLayout';
+import RoleSwitch from '../../components/common/RoleSwitch';
+import ClientAccess from '../../components/common/ClientAccess';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [role, setRole] = useState('therapist');
   const { saveLogin } = useAuth();
   const navigate = useNavigate();
 
@@ -29,7 +32,11 @@ export default function Register() {
 
   return (
     <AuthLayout>
+      {role === 'client' ? (
+        <ClientAccess mode="register" role={role} onRole={setRole} />
+      ) : (
       <form onSubmit={handleSubmit} className="auth-form">
+        <RoleSwitch role={role} onChange={setRole} />
         <h1>Create your practice page</h1>
         <p className="sub">Free to start. No card needed.</p>
         {error && <p className="error" role="alert">{error}</p>}
@@ -50,6 +57,7 @@ export default function Register() {
         <button type="submit" className="btn-lg">Create account</button>
         <p className="auth-alt">Already registered? <Link to="/login">Log in</Link></p>
       </form>
+      )}
     </AuthLayout>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../api/api';
+import { DEMO } from '../config/demo';
+import { SERVICES, CONCERNS, TRUST, FAQS } from '../data/homeContent';
 import PublicLayout from '../components/layout/PublicLayout';
 import Reveal from '../components/common/Reveal';
 import Orb from '../components/common/Orb';
@@ -23,9 +25,11 @@ const describe = (f) =>
 
 export default function Home() {
   const [tiers, setTiers] = useState([]);
+  const [featured, setFeatured] = useState(null);
 
   useEffect(() => {
     apiGet('/subscription/tiers').then(setTiers).catch(() => {});
+    if (DEMO.show) apiGet(`/therapists/${DEMO.slug}`).then(setFeatured).catch(() => {});
   }, []);
 
   return (
@@ -68,6 +72,33 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="sec wrap" id="services">
+        <div className="services">
+          <Reveal className="services-intro">
+            <h2>Support for the things that weigh on you</h2>
+            <p>Whatever brings you here, you can book a session with a therapist who works with it, at a time that suits you.</p>
+            <Link to={DEMO.show ? `/${DEMO.slug}` : '/login'} className="btn btn-quiet">
+              {DEMO.show ? "See a therapist's page" : 'Log in'} <Icon name="arrow-right" size={18} />
+            </Link>
+          </Reveal>
+          <div className="service-list">
+            {SERVICES.map((s, i) => (
+              <Reveal key={s.title} className="service" delay={(i % 2) * 90}>
+                <span className="service-icon"><Icon name={s.icon} size={22} /></span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+        <Reveal className="concerns">
+          <h3>Things people bring to therapy</h3>
+          <div className="tags">{CONCERNS.map((c) => <span key={c} className="tag">{c}</span>)}</div>
+        </Reveal>
+      </section>
+
       <section className="sec wrap" id="how">
         <div className="sec-head">
           <h2>What a session looks like for your clients</h2>
@@ -79,6 +110,41 @@ export default function Home() {
               <div className="step-mark"><Icon name={s.icon} size={26} /></div>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {featured && (
+        <section className="sec wrap" id="therapist">
+          <div className="sec-head">
+            <h2>Meet a therapist</h2>
+            <p>Every therapist has a public page like this one, with a booking link they can share.</p>
+          </div>
+          <Reveal className="feature">
+            <span className="pro-avatar" aria-hidden="true">{featured.name.replace(/^(dr\.?)\s+/i, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}</span>
+            <div className="feature-body">
+              <h3>{featured.name}</h3>
+              <p className="feature-bio">{featured.bio}</p>
+              <div className="tags" style={{ marginBottom: 20 }}>
+                {featured.specializations.map((x) => <span key={x} className="tag">{x}</span>)}
+              </div>
+              <div className="row">
+                <Link to={`/${featured.slug}`} className="btn btn-ghost">View profile</Link>
+                <Link to={`/${featured.slug}/book`} className="btn">Book a session <Icon name="arrow-right" size={18} /></Link>
+              </div>
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      <section className="sec wrap" id="trust">
+        <div className="trust">
+          {TRUST.map((t, i) => (
+            <Reveal key={t.title} delay={i * 110}>
+              <Icon name={t.icon} size={26} className="trust-icon" />
+              <h3>{t.title}</h3>
+              <p>{t.text}</p>
             </Reveal>
           ))}
         </div>
@@ -167,6 +233,23 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <section className="sec wrap" id="faq">
+        <div className="faq-wrap">
+          <div className="sec-head" style={{ marginBottom: 0 }}>
+            <h2>Questions, answered</h2>
+            <p>Can't find what you need? Your therapist can help with anything about your own sessions.</p>
+          </div>
+          <div className="faq">
+            {FAQS.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}<Icon name="chevron" size={20} /></summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="wrap" style={{ paddingBottom: 'clamp(24px, 4vw, 56px)' }}>
         <Reveal className="closer">
