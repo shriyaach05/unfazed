@@ -1,4 +1,4 @@
-# Unfazed: Frontend
+# Unfazed
 
 A practice-management and booking platform for therapists, with a no-account booking flow for their clients. Built with React and Vite.
 
@@ -44,15 +44,31 @@ npm run build     # production build in dist/
 npm run preview   # serve the build locally
 ```
 
+## Demo account (for reviewers)
+
+The backend creates a ready-to-use therapist every time it starts, with sample clients, sessions, payments, notes and a Premium plan so every feature can be tried.
+
+| | |
+|---|---|
+| Email | `demo@unfazed.test` |
+| Password | `Demo@1234` |
+
+The login page shows these details with a one-click "Log in as the demo therapist" button.
+
+- Backend: `src/services/demoAccount.js`, called from `server.js`. Set `DEMO_MODE=false` to switch it off.
+- Frontend: credentials are in `src/config/demo.js`. Set `VITE_SHOW_DEMO=false` to hide the box.
+- The demo data is wiped and recreated on every server restart, so dates stay fresh.
+
 ## Project structure
 
 ```
 src/
   api/             API helpers
   components/
-    common/        Icon, Brand, StatusPill, Orb, Reveal, Loading, PasswordInput
+    common/        Icon, Brand, StatusPill, Orb, PaperScene, Reveal, Loading, PasswordInput
     layout/        AppShell (therapist sidebar), PublicLayout, AuthLayout, PageHeader, SiteFooter
     analytics/ chat/ notes/
+  config/          demo.js (demo login details)
   context/         AuthContext, UpgradeContext (plan-limit modal)
   hooks/           useEntitlement
   pages/
